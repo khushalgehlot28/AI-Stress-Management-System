@@ -1,15 +1,13 @@
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
-
-export default function DoctorDashboard() {
+function DoctorDashboard() {
   return (
     <>
-      <Navbar />
-      <div className="container">
-        <h1>Consultant Dashboard</h1>
-        <p>Monitor patients, stress alerts and appointments.</p>
-      </div>
-      <Footer />
+      <h2>Consultant Dashboard</h2>
+
+      <p>Patient List</p>
+      <p>Stress Reports</p>
+      <p>Appointments</p>
     </>
   );
 }
+
+export default DoctorDashboard;

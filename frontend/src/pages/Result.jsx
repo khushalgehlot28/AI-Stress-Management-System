@@ -1,15 +1,23 @@
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
+import { useNavigate } from "react-router-dom";
 
-export default function Result() {
+function Result() {
+  const navigate = useNavigate();
+
   return (
     <>
-      <Navbar />
-      <div className="container">
-        <h1>Stress Result</h1>
-        <p>Stress level, suggestions and alerts.</p>
-      </div>
-      <Footer />
+      <h2>Stress Result</h2>
+
+      <p>Status: Medium / High / Low</p>
+
+      <button onClick={() => navigate("/report")}>
+        View Monthly Report
+      </button>
+
+      <button onClick={() => navigate("/chat")}>
+        Talk to AI
+      </button>
     </>
   );
 }
+
+export default Result;

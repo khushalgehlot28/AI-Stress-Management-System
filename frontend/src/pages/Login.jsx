@@ -1,15 +1,23 @@
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
+import { useNavigate } from "react-router-dom";
 
-export default function Login() {
+function Login() {
+  const navigate = useNavigate();
+
+  const handleLogin = () => {
+    // later → role-based routing
+    navigate("/patient/dashboard");
+  };
+
   return (
     <>
-      <Navbar />
-      <div className="container">
-        <h1>Login</h1>
-        <p>User authentication (Patient / Consultant / Admin).</p>
-      </div>
-      <Footer />
+      <h2>Login</h2>
+
+      <input placeholder="Email" />
+      <input placeholder="Password" type="password" />
+
+      <button onClick={handleLogin}>Login</button>
     </>
   );
 }
+
+export default Login;

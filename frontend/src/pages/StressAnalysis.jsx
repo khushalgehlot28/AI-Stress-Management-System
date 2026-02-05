@@ -1,15 +1,22 @@
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
+import { useNavigate } from "react-router-dom";
 
-export default function StressAnalysis() {
+function StressAnalysis() {
+  const navigate = useNavigate();
+
+  const startAnalysis = () => {
+    // later → camera + voice processing
+    navigate("/result");
+  };
+
   return (
     <>
-      <Navbar />
-      <div className="container">
-        <h1>Stress Analysis</h1>
-        <p>Capture camera data and voice data for analysis.</p>
-      </div>
-      <Footer />
+      <h2>Stress Analysis</h2>
+
+      <p>Camera & Voice Input Placeholder</p>
+
+      <button onClick={startAnalysis}>Start Analysis</button>
     </>
   );
 }
+
+export default StressAnalysis;

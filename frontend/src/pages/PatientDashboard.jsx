@@ -1,8 +1,25 @@
-export default function PatientDashboard() {
+import { useNavigate } from "react-router-dom";
+
+function PatientDashboard() {
+  const navigate = useNavigate();
+
   return (
-    <div className="container">
-      <h1>Patient Dashboard</h1>
-      <p>Patient data and results.</p>
-    </div>
+    <>
+      <h2>Patient Dashboard</h2>
+
+      <button onClick={() => navigate("/analysis")}>
+        Start Stress Analysis
+      </button>
+
+      <button onClick={() => navigate("/report")}>
+        Monthly Report
+      </button>
+
+      <button onClick={() => navigate("/chat")}>
+        AI Chat
+      </button>
+    </>
   );
 }
+
+export default PatientDashboard;

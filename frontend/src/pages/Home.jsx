@@ -1,15 +1,20 @@
+import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 
-export default function Home() {
+function Home() {
+  const navigate = useNavigate();
+
   return (
     <>
       <Navbar />
-      <div className="container">
-        <h1>Home Page</h1>
-        <p>Landing page – UI will be replaced.</p>
-      </div>
-      <Footer />
+
+      <h1>AI-Based Stress Management System</h1>
+      <p>Early detection. Calm guidance. Smarter care.</p>
+
+      <button onClick={() => navigate("/login")}>Login</button>
+      <button onClick={() => navigate("/signup")}>Sign Up</button>
     </>
   );
 }
+
+export default Home;
