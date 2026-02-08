@@ -43,7 +43,7 @@ function Login() {
 
         {/* Login Button */}
         <button
-          onClick={() => navigate("/patient/dashboard")}
+          onClick={() => navigate("/patient-dashboard")}
           className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-xl font-medium transition mb-4"
         >
           Log In
