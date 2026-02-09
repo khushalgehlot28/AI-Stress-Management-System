@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import api from "../services/api";
+import { auth } from "../services/api";
 
 const AuthContext = createContext(null);
 
@@ -8,25 +8,25 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const u = api.getAuthUser();
+    const u = auth.getAuthUser();
     setUser(u);
     setLoading(false);
   }, []);
 
   async function login(email, password) {
-    const res = await api.login(email, password);
+    const res = await auth.login(email, password);
     setUser(res.user);
     return res;
   }
 
   async function signup(payload) {
-    const res = await api.signup(payload);
+    const res = await auth.signup(payload);
     setUser(res.user);
     return res;
   }
 
   async function logout() {
-    await api.logout();
+    await auth.logout();
     setUser(null);
   }
 
