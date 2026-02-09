@@ -12,7 +12,7 @@ import DoctorDashboard from "./pages/DoctorDashboard";
 import Consultation from "./pages/Consultation";
 import StressAnalysis from "./pages/StressAnalysis";
 import Result from "./pages/Result";
-import MonthlyReport from "./pages/MonthlyReport";
+import MonthlyReport from "./pages/Login";
 import AiChat from "./pages/AiChat";
 
 function App() {
