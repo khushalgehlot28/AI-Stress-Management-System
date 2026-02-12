@@ -1,4 +1,5 @@
 import { Routes, Route } from "react-router-dom";
+import Layout from "./components/Layout/Layout";
 
 import Landing from "./pages/Mainhomepage";
 import Home from "./pages/Home";
@@ -18,10 +19,10 @@ import AiChat from "./pages/AiChat";
 function App() {
   return (
     <Routes>
-      {/* Landing Page */}
+      {/* Landing Page (no layout) */}
       <Route path="/" element={<Landing />} />
 
-      {/* Auth Flow */}
+      {/* Auth Flow (no layout) */}
       <Route path="/home" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
@@ -29,16 +30,63 @@ function App() {
       <Route path="/doctor-login" element={<DoctorLogin />} />
       <Route path="/doctor-signup" element={<DoctorSignup />} />
 
-      {/* Dashboards */}
-      <Route path="/patient-dashboard" element={<PatientDashboard />} />
-      <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
-      <Route path="/consultation" element={<Consultation />} />
-
-      {/* Features */}
-      <Route path="/stress-analysis" element={<StressAnalysis />} />
-      <Route path="/result" element={<Result />} />
-      <Route path="/monthly-report" element={<MonthlyReport />} />
-      <Route path="/ai-chat" element={<AiChat />} />
+      {/* Dashboard routes with layout */}
+      <Route
+        path="/patient-dashboard"
+        element={
+          <Layout>
+            <PatientDashboard />
+          </Layout>
+        }
+      />
+      <Route
+        path="/doctor-dashboard"
+        element={
+          <Layout>
+            <DoctorDashboard />
+          </Layout>
+        }
+      />
+      <Route
+        path="/consultation"
+        element={
+          <Layout>
+            <Consultation />
+          </Layout>
+        }
+      />
+      <Route
+        path="/stress-analysis"
+        element={
+          <Layout>
+            <StressAnalysis />
+          </Layout>
+        }
+      />
+      <Route
+        path="/result"
+        element={
+          <Layout>
+            <Result />
+          </Layout>
+        }
+      />
+      <Route
+        path="/monthly-report"
+        element={
+          <Layout>
+            <MonthlyReport />
+          </Layout>
+        }
+      />
+      <Route
+        path="/ai-chat"
+        element={
+          <Layout>
+            <AiChat />
+          </Layout>
+        }
+      />
     </Routes>
   );
 }

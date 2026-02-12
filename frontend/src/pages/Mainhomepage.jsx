@@ -5,137 +5,162 @@ function Landing() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-purple-200">
-      
+    <div className="min-h-screen flex flex-col bg-white">
       {/* NAVBAR */}
-      <nav className="flex justify-between items-center py-6 px-8 max-w-7xl mx-auto">
-        <h1 className="text-2xl font-bold text-purple-700">Neuralcalm</h1>
-        <div className="hidden md:flex gap-8 text-sm font-medium text-gray-700">
-          <span className="hover:text-purple-600 cursor-pointer transition">Home</span>
-          <span className="hover:text-purple-600 cursor-pointer transition">Features</span>
-          <span className="hover:text-purple-600 cursor-pointer transition">About</span>
-          <span className="hover:text-purple-600 cursor-pointer transition">Contact</span>
+      <nav className="border-b" style={{ borderColor: "var(--border-color)" }}>
+        <div className="max-w-7xl mx-auto px-8 py-4 flex justify-between items-center">
+          <h1 className="text-2xl font-bold" style={{ color: "var(--brand-primary)" }}>
+            AI Stress Management
+          </h1>
+          <div className="hidden md:flex gap-8 text-sm font-medium text-gray-700">
+            <span className="hover:text-gray-900 cursor-pointer transition">Home</span>
+            <span className="hover:text-gray-900 cursor-pointer transition">Features</span>
+            <span className="hover:text-gray-900 cursor-pointer transition">About</span>
+          </div>
         </div>
       </nav>
 
       {/* HERO SECTION */}
-      <section className="max-w-7xl mx-auto px-8 py-20 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-        
+      <section className="flex-1 max-w-7xl mx-auto px-8 py-20 w-full grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
         {/* Left Content */}
-        <div className="space-y-6">
+        <div className="space-y-8">
           <div>
-            <span className="inline-block bg-purple-200 text-purple-700 px-4 py-2 rounded-full text-xs font-semibold mb-4">
-              🚀 AI-Powered Health Tech
-            </span>
-            <h1 className="text-5xl md:text-6xl font-bold text-gray-900 leading-tight mb-4">
-              Detect Stress <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600">Before It Escalates</span>
+            <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
+              AI-Powered Stress Detection
+            </p>
+            <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+              Monitor Your Stress In Real-Time
             </h1>
           </div>
 
-          <p className="text-xl text-gray-600 leading-relaxed">
-            Advanced AI facial analysis to monitor stress levels in real-time. Early detection for better mental health management.
+          <p className="text-lg text-gray-600 leading-relaxed max-w-md">
+            Using advanced AI facial analysis, we detect stress levels early and provide actionable insights for better mental health management.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex flex-col sm:flex-row gap-4 pt-4">
             <button
               onClick={() => navigate("/Home")}
-              className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-8 py-4 rounded-xl hover:shadow-lg transition font-semibold"
+              className="py-3 px-8 rounded-lg font-semibold text-white transition"
+              style={{
+                background: "linear-gradient(90deg, #7c3aed, #ec4899)",
+              }}
             >
               Start Analysis
             </button>
             <button
-              onClick={() => navigate("/monthly-report")}
-              className="border-2 border-purple-600 text-purple-700 px-8 py-4 rounded-xl hover:bg-purple-50 transition font-semibold"
+              onClick={() => navigate("/signup")}
+              className="py-3 px-8 rounded-lg font-semibold border"
+              style={{
+                borderColor: "var(--border-color)",
+                color: "var(--brand-primary)",
+              }}
             >
-              View Reports
+              Sign Up Free
             </button>
           </div>
 
-          <div className="flex gap-8 pt-4 text-sm">
+          {/* Stats */}
+          <div className="grid grid-cols-3 gap-6 pt-8 border-t" style={{ borderColor: "var(--border-color)" }}>
             <div>
-              <p className="font-bold text-gray-900">10K+</p>
-              <p className="text-gray-600">Active Users</p>
+              <p className="text-2xl font-bold text-gray-900">10K+</p>
+              <p className="text-sm text-gray-500">Active Users</p>
             </div>
             <div>
-              <p className="font-bold text-gray-900">98%</p>
-              <p className="text-gray-600">Accuracy Rate</p>
+              <p className="text-2xl font-bold text-gray-900">98%</p>
+              <p className="text-sm text-gray-500">Accuracy</p>
             </div>
             <div>
-              <p className="font-bold text-gray-900">24/7</p>
-              <p className="text-gray-600">Monitoring</p>
+              <p className="text-2xl font-bold text-gray-900">24/7</p>
+              <p className="text-sm text-gray-500">Monitoring</p>
             </div>
           </div>
         </div>
 
-        {/* Right - AI Face Scan */}
-        <div className="flex justify-center items-center relative">
-          <div className="absolute w-96 h-96 rounded-full bg-purple-400/20 blur-3xl"></div>
-          <div className="relative w-80 h-80 rounded-full overflow-hidden border-4 border-purple-400 shadow-2xl">
-            <img
-              src={faceImg}
-              alt="Face Scan"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute top-0 left-0 w-full h-full animate-scan">
-              <div className="h-1 bg-purple-500/80 shadow-lg"></div>
+        {/* Right - Image */}
+        <div className="flex justify-center items-center">
+          {faceImg && (
+            <div className="relative w-72 h-72 lg:w-96 lg:h-96 rounded-lg overflow-hidden border" style={{ borderColor: "var(--border-color)" }}>
+              <img src={faceImg} alt="Face Scan" className="w-full h-full object-cover" />
+              <div
+                className="absolute inset-0 animate-scan opacity-50"
+                style={{
+                  background: "linear-gradient(90deg, #7c3aed, transparent, #ec4899)",
+                }}
+              />
             </div>
-          </div>
-          <p className="absolute -bottom-12 text-sm text-purple-700 font-semibold">
-            AI Real-time Analysis Active
-          </p>
+          )}
         </div>
       </section>
 
       {/* FEATURES SECTION */}
-      <section className="max-w-7xl mx-auto px-8 py-20">
-        <h2 className="text-4xl font-bold text-center text-gray-900 mb-16">
-          Why Choose Neuralcalm?
-        </h2>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {[
-            {
-              icon: "🧠",
-              title: "AI Detection",
-              desc: "Advanced machine learning detects stress patterns from facial expressions"
-            },
-            {
-              icon: "📊",
-              title: "Real-time Insights",
-              desc: "Get instant feedback and trends about your mental health status"
-            },
-            {
-              icon: "🔐",
-              title: "Privacy First",
-              desc: "Your data is encrypted and never shared with third parties"
-            }
-          ].map((feature, i) => (
-            <div key={i} className="bg-white/70 backdrop-blur-xl rounded-2xl p-8 shadow-lg hover:shadow-xl transition">
-              <p className="text-5xl mb-4">{feature.icon}</p>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">{feature.title}</h3>
-              <p className="text-gray-600">{feature.desc}</p>
-            </div>
-          ))}
+      <section className="bg-gray-50 py-20">
+        <div className="max-w-7xl mx-auto px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900">Key Features</h2>
+            <p className="text-gray-600 mt-2">Everything you need for stress management</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[
+              {
+                icon: "🧠",
+                title: "AI Detection",
+                desc: "Advanced machine learning analyzes facial expressions to detect stress patterns",
+              },
+              {
+                icon: "📊",
+                title: "Real-Time Insights",
+                desc: "Get instant feedback and track trends about your mental health",
+              },
+              {
+                icon: "🔐",
+                title: "Privacy First",
+                desc: "Your data is encrypted and secure. We never share with third parties",
+              },
+            ].map((feature, i) => (
+              <div
+                key={i}
+                className="p-8 rounded-lg border bg-white"
+                style={{
+                  borderColor: "var(--border-color)",
+                  boxShadow: "var(--surface-shadow)",
+                }}
+              >
+                <p className="text-4xl mb-4">{feature.icon}</p>
+                <h3 className="text-lg font-bold text-gray-900 mb-2">{feature.title}</h3>
+                <p className="text-gray-600 text-sm">{feature.desc}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* CTA SECTION */}
-      <section className="max-w-7xl mx-auto px-8 py-20 bg-gradient-to-r from-purple-600 to-pink-600 rounded-3xl text-white text-center">
-        <h2 className="text-4xl font-bold mb-4">Ready to Take Control?</h2>
-        <p className="text-lg mb-8 opacity-90">
-          Start your journey to better mental health today with AI-powered stress detection.
-        </p>
-        <button
-          onClick={() => navigate("/signup")}
-          className="bg-white text-purple-600 px-10 py-3 rounded-xl font-bold hover:bg-gray-100 transition"
+      <section className="py-20">
+        <div
+          className="max-w-4xl mx-auto px-8 py-16 rounded-lg text-center text-white"
+          style={{
+            background: "linear-gradient(90deg, #7c3aed, #ec4899)",
+          }}
         >
-          Create Free Account
-        </button>
+          <h2 className="text-3xl font-bold mb-4">Ready to Take Control?</h2>
+          <p className="text-lg mb-8 opacity-90">
+            Start monitoring your stress levels with AI-powered analysis.
+          </p>
+          <button
+            onClick={() => navigate("/signup")}
+            className="bg-white text-gray-900 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition"
+          >
+            Create Free Account →
+          </button>
+        </div>
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-gray-300 py-8 px-8 text-center text-gray-600">
-        <p>© 2026 Neuralcalm. All rights reserved. | Empowering Health Through AI</p>
+      <footer className="border-t bg-gray-50 py-8 px-8" style={{ borderColor: "var(--border-color)" }}>
+        <div className="max-w-7xl mx-auto text-center text-gray-600 text-sm">
+          <p>© 2026 AI Stress Management. All rights reserved.</p>
+        </div>
       </footer>
     </div>
   );

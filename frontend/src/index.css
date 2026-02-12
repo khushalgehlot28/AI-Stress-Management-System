@@ -1,16 +1,62 @@
 @import "tailwindcss";
-@keyframes scan {
+
+:root {
+  /* Theme tokens - keep existing purple/pink theme */
+  --brand-primary: #6b21a8;
+  --brand-primary-600: #7c3aed;
+  --brand-accent: #ec4899;
+  --bg-soft: #f3e8ff;
+  --card-bg: rgba(255, 255, 255, 0.95);
+  --muted: #6b7280;
+  --surface-shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --border-color: #e5e7eb;
+}
+
+@keyframes subtle-pulse {
   0% {
-    transform: translateY(0%);
+    transform: translateY(0);
+    opacity: 1;
   }
   50% {
-    transform: translateY(100%);
+    transform: translateY(-2px);
+    opacity: 0.98;
   }
   100% {
-    transform: translateY(0%);
+    transform: translateY(0);
+    opacity: 1;
   }
 }
 
 .animate-scan {
-  animation: scan 3s linear infinite;
+  background-size: 200% 100%;
+  animation: scan 2s linear infinite;
+}
+
+@keyframes scan {
+  0% {
+    background-position: -100% 0;
+  }
+  100% {
+    background-position: 100% 0;
+  }
+}
+
+.card-rounded {
+  border-radius: 12px;
+}
+
+.btn-primary {
+  background: linear-gradient(90deg, #7c3aed, #ec4899);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: opacity 0.2s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
 }
