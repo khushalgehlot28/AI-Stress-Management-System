@@ -1,0 +1,5 @@
+frontend/all_code.txt
+frontend/node_modules/
+frontend/dist/
+backend/__pycache__/
+.env
