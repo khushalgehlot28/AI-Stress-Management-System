@@ -1,309 +1,194 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { analysis } from "../services/api";
 
 function StressAnalysis() {
   const navigate = useNavigate();
-  const [analysisStarted, setAnalysisStarted] = useState(false);
-  const [analysisProgress, setAnalysisProgress] = useState(0);
-  const [faceDetected, setFaceDetected] = useState(false);
-  const [voiceDetected, setVoiceDetected] = useState(false);
-  const [analysisPhase, setAnalysisPhase] = useState("preparation"); // preparation, analyzing, complete
+  const [formData, setFormData] = useState({ score: 5, notes: "" });
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [submitted, setSubmitted] = useState(false);
 
-  // Simulate analysis progress
-  useEffect(() => {
-    if (analysisStarted && analysisProgress < 100) {
-      const timer = setTimeout(() => {
-        setAnalysisProgress(analysisProgress + 2);
-        
-        if (analysisProgress === 30) setFaceDetected(true);
-        if (analysisProgress === 60) setVoiceDetected(true);
-        if (analysisProgress === 100) {
-          setAnalysisPhase("complete");
-        }
-      }, 100);
-      return () => clearTimeout(timer);
+  const handleScoreChange = (e) => {
+    setFormData((prev) => ({ ...prev, score: parseInt(e.target.value) }));
+  };
+
+  const handleNotesChange = (e) => {
+    setFormData((prev) => ({ ...prev, notes: e.target.value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      const analysisResult = await analysis.analyzeStress({
+        score: formData.score,
+        notes: formData.notes,
+      });
+      setResult(analysisResult);
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message || "Failed to analyze stress");
+    } finally {
+      setLoading(false);
     }
-  }, [analysisStarted, analysisProgress]);
-
-  const startAnalysis = () => {
-    setAnalysisStarted(true);
-    setAnalysisPhase("analyzing");
   };
 
-  const completeAnalysis = () => {
-    navigate("/result");
+  const handleReset = () => {
+    setFormData({ score: 5, notes: "" });
+    setResult(null);
+    setSubmitted(false);
   };
 
-  const metrics = [
-    { label: "Face Detection", status: faceDetected, icon: "👤" },
-    { label: "Voice Analysis", status: voiceDetected, icon: "🎤" },
-    { label: "Heart Rate", status: analysisProgress > 40, icon: "❤️" },
-    { label: "Stress Level", status: analysisProgress > 70, icon: "😰" }
-  ];
+  const getStressColor = (level) => {
+    if (level.includes("Low")) return "text-green-600";
+    if (level.includes("Moderate")) return "text-yellow-600";
+    return "text-red-600";
+  };
+
+  const getStressBgColor = (level) => {
+    if (level.includes("Low")) return "bg-green-100";
+    if (level.includes("Moderate")) return "bg-yellow-100";
+    return "bg-red-100";
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-purple-200">
-      
-      {/* Header */}
-      <div className="bg-gradient-to-r from-purple-600 to-pink-600 shadow-lg">
-        <div className="max-w-6xl mx-auto px-8 py-8">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-4xl font-bold text-white mb-1">
-                🔍 Stress Analysis
-              </h1>
-              <p className="text-purple-100">AI-Powered Real-Time Detection</p>
-            </div>
-            <button
-              onClick={() => navigate(-1)}
-              className="bg-white text-purple-600 hover:bg-gray-100 px-6 py-2 rounded-lg font-bold transition"
-            >
-              Back
-            </button>
-          </div>
+    <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-purple-200 py-12">
+      <div className="max-w-2xl mx-auto px-6">
+        <div className="mb-8">
+          <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-purple-600 hover:text-purple-700 mb-4 font-medium">
+            ← Back
+          </button>
+          <h1 className="text-4xl font-bold text-gray-800 mb-2">🧘 Stress Analysis</h1>
+          <p className="text-gray-600">Rate your current stress level and get personalized recommendations</p>
         </div>
-      </div>
 
-      {/* Main Content */}
-      <div className="max-w-6xl mx-auto px-8 py-12">
-        
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          {/* Left - Instructions & Info */}
-          <div className="lg:col-span-1">
-            <div className="bg-white/70 backdrop-blur-xl rounded-2xl shadow-lg p-6 sticky top-8">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">📋 Instructions</h3>
-              
-              <div className="space-y-4">
-                <div className="flex gap-3">
-                  <span className="text-2xl">1️⃣</span>
-                  <div>
-                    <p className="font-bold text-gray-900">Setup Camera</p>
-                    <p className="text-sm text-gray-600">Ensure good lighting</p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <span className="text-2xl">2️⃣</span>
-                  <div>
-                    <p className="font-bold text-gray-900">Position Face</p>
-                    <p className="text-sm text-gray-600">Keep face centered</p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <span className="text-2xl">3️⃣</span>
-                  <div>
-                    <p className="font-bold text-gray-900">Stay Still</p>
-                    <p className="text-sm text-gray-600">For 60 seconds</p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <span className="text-2xl">4️⃣</span>
-                  <div>
-                    <p className="font-bold text-gray-900">Microphone On</p>
-                    <p className="text-sm text-gray-600">Enable audio input</p>
-                  </div>
-                </div>
-
-                <div className="border-t border-gray-300 pt-4 mt-4">
-                  <p className="text-xs text-gray-600">⏱️ Duration: ~60 seconds</p>
-                  <p className="text-xs text-gray-600 mt-1">📊 Data: Encrypted & Secure</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Center - Camera & Analysis */}
-          <div className="lg:col-span-2">
-            
-            {/* Camera/Video Preview */}
-            <div className="bg-white/70 backdrop-blur-xl rounded-3xl shadow-lg p-8 mb-6">
-              
-              {analysisStarted ? (
-                <div className="space-y-8">
-                  
-                  {/* Face Detection Area */}
-                  <div className="relative">
-                    <div className="relative w-full h-96 rounded-2xl overflow-hidden border-4 border-purple-400 bg-gray-900 flex items-center justify-center">
-                      
-                      {/* Placeholder Camera View */}
-                      <div className="absolute inset-0 bg-gradient-to-b from-purple-900 to-gray-900 flex items-center justify-center">
-                        <div className="text-center">
-                          <p className="text-6xl mb-4 animate-pulse">📹</p>
-                          <p className="text-purple-200">Camera Active</p>
-                        </div>
-                      </div>
-
-                      {/* Face Detection Circle */}
-                      {faceDetected && (
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="w-48 h-48 rounded-full border-4 border-green-400 animate-pulse"></div>
-                        </div>
-                      )}
-
-                      {/* Scan Line Animation */}
-                      {analysisStarted && (
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="w-full h-1 bg-gradient-to-r from-transparent via-purple-500 to-transparent animate-scan"></div>
-                        </div>
-                      )}
-
-                      {/* Progress Indicator */}
-                      <div className="absolute top-4 right-4 bg-black/50 text-white px-4 py-2 rounded-lg">
-                        <p className="text-sm font-bold">{analysisProgress}%</p>
-                      </div>
-                    </div>
-
-                    {faceDetected && (
-                      <p className="text-center text-green-600 font-bold mt-3">✓ Face Detected</p>
-                    )}
-                  </div>
-
-                  {/* Voice Detection */}
-                  <div>
-                    <h4 className="font-bold text-gray-900 mb-3">🎤 Voice Input</h4>
-                    <div className="bg-gradient-to-r from-purple-100 to-pink-100 rounded-lg p-4 border border-purple-300">
-                      <div className="flex items-center justify-center gap-1 mb-3">
-                        {[...Array(8)].map((_, i) => (
-                          <div
-                            key={i}
-                            className="w-1 bg-gradient-to-t from-purple-600 to-pink-600 rounded-full"
-                            style={{
-                              height: voiceDetected ? `${20 + Math.random() * 30}px` : "10px",
-                              animation: voiceDetected ? `pulse 0.6s ease-in-out ${i * 0.1}s infinite` : "none"
-                            }}
-                          ></div>
-                        ))}
-                      </div>
-                      {voiceDetected ? (
-                        <p className="text-center text-green-600 font-bold">✓ Voice Detected</p>
-                      ) : (
-                        <p className="text-center text-gray-600">Waiting for voice input...</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <h4 className="font-bold text-gray-900">Overall Progress</h4>
-                      <span className="text-sm text-gray-600">{analysisProgress}%</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-                      <div
-                        className="bg-gradient-to-r from-purple-600 to-pink-600 h-full transition-all duration-300"
-                        style={{ width: `${analysisProgress}%` }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  {/* Status Message */}
-                  <div className="bg-purple-100 border border-purple-400 rounded-lg p-4 text-center">
-                    <p className="text-gray-900 font-bold">
-                      {analysisProgress < 30 && "🔍 Initializing face detection..."}
-                      {analysisProgress >= 30 && analysisProgress < 60 && "🎤 Analyzing voice patterns..."}
-                      {analysisProgress >= 60 && analysisProgress < 100 && "💓 Measuring stress indicators..."}
-                      {analysisProgress === 100 && "✅ Analysis Complete!"}
-                    </p>
-                  </div>
-
-                </div>
-              ) : (
-                // Pre-Analysis View
-                <div className="text-center py-12">
-                  <div className="text-6xl mb-6 animate-bounce">📸</div>
-                  <h3 className="text-2xl font-bold text-gray-900 mb-3">Ready to Start?</h3>
-                  <p className="text-gray-600 mb-8 text-lg">
-                    We'll analyze your facial expressions and voice to detect stress levels
-                  </p>
-                  
-                  <div className="space-y-3 mb-8">
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="text-2xl">✓</span>
-                      <span className="text-gray-700">High accuracy AI detection</span>
-                    </div>
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="text-2xl">✓</span>
-                      <span className="text-gray-700">Privacy & data encryption</span>
-                    </div>
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="text-2xl">✓</span>
-                      <span className="text-gray-700">Real-time results</span>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={startAnalysis}
-                    className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-12 py-4 rounded-xl font-bold text-lg transition shadow-lg"
-                  >
-                    Start Analysis
-                  </button>
+        {!submitted ? (
+          <div className="bg-white/70 backdrop-blur-xl rounded-3xl shadow-2xl p-8">
+            <form onSubmit={handleSubmit} className="space-y-8">
+              {error && (
+                <div className="p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
+                  {error}
                 </div>
               )}
+
+              <div>
+                <label className="block text-lg font-bold text-gray-800 mb-4">
+                  How stressed do you feel right now?
+                </label>
+                <div className="space-y-4">
+                  <input
+                    type="range"
+                    min="0"
+                    max="10"
+                    value={formData.score}
+                    onChange={handleScoreChange}
+                    className="w-full h-3 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-purple-600"
+                  />
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">No Stress (0)</span>
+                    <div className="text-center">
+                      <span className="text-5xl font-bold text-purple-600">{formData.score}</span>
+                      <p className="text-sm text-gray-600">/10</p>
+                    </div>
+                    <span className="text-sm text-gray-600">Extreme Stress (10)</span>
+                  </div>
+                </div>
+
+                <div className="mt-6">
+                  {formData.score < 3 && (
+                    <div className="p-4 bg-green-100 border border-green-400 rounded-lg">
+                      <p className="text-green-800 font-medium">✓ Low Stress - Keep it up!</p>
+                    </div>
+                  )}
+                  {formData.score >= 3 && formData.score < 7 && (
+                    <div className="p-4 bg-yellow-100 border border-yellow-400 rounded-lg">
+                      <p className="text-yellow-800 font-medium">⚠ Moderate Stress - Consider relaxation</p>
+                    </div>
+                  )}
+                  {formData.score >= 7 && (
+                    <div className="p-4 bg-red-100 border border-red-400 rounded-lg">
+                      <p className="text-red-800 font-medium">⚠ High Stress - Seek support</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-lg font-bold text-gray-800 mb-2">
+                  Optional: What's causing your stress?
+                </label>
+                <textarea
+                  value={formData.notes}
+                  onChange={handleNotesChange}
+                  placeholder="Describe what's causing stress... work, personal issues, health concerns, etc."
+                  rows="4"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-400 resize-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 text-white font-bold py-4 rounded-xl transition flex items-center justify-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    Analyzing...
+                  </>
+                ) : (
+                  "Get Analysis & Recommendations"
+                )}
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <div className={`${getStressBgColor(result.stress_level)} rounded-3xl shadow-2xl p-8 border-2 border-current`}>
+              <h2 className={`text-3xl font-bold ${getStressColor(result.stress_level)} mb-2`}>
+                {result.stress_level}
+              </h2>
+              <p className="text-gray-700 text-lg">
+                Your stress score: <span className="font-bold text-2xl text-purple-600">{result.score}/10</span>
+              </p>
+              <p className="text-sm text-gray-600 mt-2">
+                Analyzed on: {new Date(result.timestamp).toLocaleString()}
+              </p>
             </div>
 
-            {/* Metrics Display */}
-            {analysisStarted && (
-              <div className="grid grid-cols-2 gap-4">
-                {metrics.map((metric, i) => (
-                  <div
-                    key={i}
-                    className={`rounded-lg p-4 text-center border-2 transition ${
-                      metric.status
-                        ? "bg-green-100 border-green-400"
-                        : "bg-gray-100 border-gray-300"
-                    }`}
-                  >
-                    <p className="text-3xl mb-2">{metric.icon}</p>
-                    <p className={`font-bold ${metric.status ? "text-green-700" : "text-gray-600"}`}>
-                      {metric.label}
-                    </p>
-                    <p className="text-sm mt-1">
-                      {metric.status ? "✓ Detected" : "◊ Pending"}
-                    </p>
-                  </div>
+            <div className="bg-white/70 backdrop-blur-xl rounded-3xl shadow-2xl p-8">
+              <h3 className="text-2xl font-bold text-gray-800 mb-6">💡 Personalized Recommendations</h3>
+              <ul className="space-y-3">
+                {result.recommendations.map((rec, idx) => (
+                  <li key={idx} className="flex gap-4 items-start">
+                    <span className="text-2xl flex-shrink-0">✓</span>
+                    <p className="text-gray-700">{rec}</p>
+                  </li>
                 ))}
-              </div>
-            )}
+              </ul>
+            </div>
 
-            {/* Complete Action */}
-            {analysisPhase === "complete" && (
-              <div className="mt-6 flex gap-4">
-                <button
-                  onClick={startAnalysis}
-                  className="flex-1 border-2 border-purple-600 text-purple-700 hover:bg-purple-50 py-3 rounded-xl font-bold transition"
-                >
-                  Restart Analysis
-                </button>
-                <button
-                  onClick={completeAnalysis}
-                  className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white py-3 rounded-xl font-bold transition shadow-lg"
-                >
-                  View Results
-                </button>
-              </div>
-            )}
+            <div className="flex gap-4">
+              <button
+                onClick={handleReset}
+                className="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 rounded-xl transition"
+              >
+                New Analysis
+              </button>
+              <button
+                onClick={() => navigate("/patient-dashboard")}
+                className="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-bold py-4 rounded-xl transition"
+              >
+                Back to Dashboard
+              </button>
+            </div>
           </div>
-
-        </div>
-
+        )}
       </div>
-
-      <style>{`
-        @keyframes scan {
-          0% { transform: translateY(-100%); }
-          100% { transform: translateY(100%); }
-        }
-        .animate-scan {
-          animation: scan 2s linear infinite;
-        }
-        @keyframes pulse {
-          0%, 100% { height: 10px; }
-          50% { height: 40px; }
-        }
-      `}</style>
     </div>
   );
 }

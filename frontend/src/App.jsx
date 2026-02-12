@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout/Layout";
+import { ProtectedRoute } from "./components/ProtectedRoute";
 
 import Landing from "./pages/Mainhomepage";
 import Home from "./pages/Home";
@@ -19,10 +20,8 @@ import AiChat from "./pages/AiChat";
 function App() {
   return (
     <Routes>
-      {/* Landing Page (no layout) */}
+      {/* Public Routes (no auth required) */}
       <Route path="/" element={<Landing />} />
-
-      {/* Auth Flow (no layout) */}
       <Route path="/home" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
@@ -30,61 +29,75 @@ function App() {
       <Route path="/doctor-login" element={<DoctorLogin />} />
       <Route path="/doctor-signup" element={<DoctorSignup />} />
 
-      {/* Dashboard routes with layout */}
+      {/* Protected Routes (auth required) */}
       <Route
         path="/patient-dashboard"
         element={
-          <Layout>
-            <PatientDashboard />
-          </Layout>
+          <ProtectedRoute>
+            <Layout>
+              <PatientDashboard />
+            </Layout>
+          </ProtectedRoute>
         }
       />
       <Route
         path="/doctor-dashboard"
         element={
-          <Layout>
-            <DoctorDashboard />
-          </Layout>
+          <ProtectedRoute>
+            <Layout>
+              <DoctorDashboard />
+            </Layout>
+          </ProtectedRoute>
         }
       />
       <Route
         path="/consultation"
         element={
-          <Layout>
-            <Consultation />
-          </Layout>
+          <ProtectedRoute>
+            <Layout>
+              <Consultation />
+            </Layout>
+          </ProtectedRoute>
         }
       />
       <Route
         path="/stress-analysis"
         element={
-          <Layout>
-            <StressAnalysis />
-          </Layout>
+          <ProtectedRoute>
+            <Layout>
+              <StressAnalysis />
+            </Layout>
+          </ProtectedRoute>
         }
       />
       <Route
         path="/result"
         element={
-          <Layout>
-            <Result />
-          </Layout>
+          <ProtectedRoute>
+            <Layout>
+              <Result />
+            </Layout>
+          </ProtectedRoute>
         }
       />
       <Route
         path="/monthly-report"
         element={
-          <Layout>
-            <MonthlyReport />
-          </Layout>
+          <ProtectedRoute>
+            <Layout>
+              <MonthlyReport />
+            </Layout>
+          </ProtectedRoute>
         }
       />
       <Route
         path="/ai-chat"
         element={
-          <Layout>
-            <AiChat />
-          </Layout>
+          <ProtectedRoute>
+            <Layout>
+              <AiChat />
+            </Layout>
+          </ProtectedRoute>
         }
       />
     </Routes>

@@ -1,7 +1,53 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const navigate = useNavigate();
+  const { login, error, clearError, loading } = useAuth();
+  const [formData, setFormData] = useState({ email: "", password: "" });
+  const [validationError, setValidationError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setValidationError("");
+    if (error) clearError();
+  };
+
+  const validateForm = () => {
+    if (!formData.email.trim()) {
+      setValidationError("Email is required");
+      return false;
+    }
+    if (!formData.email.includes("@")) {
+      setValidationError("Please enter a valid email");
+      return false;
+    }
+    if (!formData.password) {
+      setValidationError("Password is required");
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setValidationError("");
+    if (!validateForm()) return;
+    setIsSubmitting(true);
+    try {
+      await login(formData.email, formData.password);
+      navigate("/patient-dashboard", { replace: true });
+    } catch (err) {
+      console.error("Login error:", err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const displayError = validationError || error;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-200 via-pink-100 to-purple-300 flex items-center justify-center px-6">
@@ -17,45 +63,27 @@ function Login() {
           Log in to continue your AI-powered health journey
         </p>
 
-        {/* Email */}
-        <div className="mb-4">
-          <label className="text-sm text-gray-600 block mb-1">
-            Email
-          </label>
-          <input
-            type="email"
-            placeholder="you@example.com"
-            className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-purple-400"
-          />
-        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="text-sm text-gray-600 block mb-1">Email</label>
+            <input type="email" name="email" value={formData.email} onChange={handleChange} placeholder="you@example.com" disabled={isSubmitting || loading} className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-400 disabled:opacity-50" />
+          </div>
 
-        {/* Password */}
-        <div className="mb-6">
-          <label className="text-sm text-gray-600 block mb-1">
-            Password
-          </label>
-          <input
-            type="password"
-            placeholder="••••••••"
-            className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-purple-400"
-          />
-        </div>
+          <div className="mb-6">
+            <label className="text-sm text-gray-600 block mb-1">Password</label>
+            <input type="password" name="password" value={formData.password} onChange={handleChange} placeholder="••••••••" disabled={isSubmitting || loading} className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-400 disabled:opacity-50" />
+          </div>
 
         {/* Login Button */}
-        <button
-          onClick={() => navigate("/patient-dashboard")}
-          className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-xl font-medium transition mb-4"
-        >
-          Log In
+        <button type="submit" disabled={isSubmitting || loading} className="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 text-white py-3 rounded-xl font-medium transition flex items-center justify-center gap-2">
+          {isSubmitting || loading ? ( <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>Logging in...</> ) : ( "Log In" )}
         </button>
+        </form>
 
-        {/* Footer Links */}
-        <div className="text-center text-sm text-gray-600">
-          Don’t have an account?{" "}
-          <span
-            onClick={() => navigate("/signup")}
-            className="text-purple-600 hover:underline cursor-pointer"
-          >
+        {displayError && ( <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">{displayError}</div> )}
+        <div className="text-center text-sm text-gray-600 mt-4">
+          Don't have an account?{" "}
+          <span onClick={() => !isSubmitting && navigate("/signup")} className="text-purple-600 hover:underline cursor-pointer font-medium">
             Create Account
           </span>
         </div>
