@@ -6,6 +6,7 @@ import {
   Activity,
   MessageCircle,
   Bot,
+  Zap,
 } from "lucide-react";
 
 export default function Sidebar() {
@@ -13,6 +14,7 @@ export default function Sidebar() {
     { to: "/patient-dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/monthly-report", label: "Monthly Report", icon: BarChart3 },
     { to: "/stress-analysis", label: "Stress Analysis", icon: Activity },
+    { to: "/realtime-analysis", label: "Real-Time Analysis", icon: Zap },
     { to: "/consultation", label: "Consultation", icon: MessageCircle },
     { to: "/ai-chat", label: "AI Assistant", icon: Bot },
   ];

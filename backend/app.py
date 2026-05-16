@@ -1,34 +1,31 @@
-"""
-Main application module for AI Stress Management System.
-Initializes FastAPI app with middleware, CORS, and error handling.
-"""
-
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
+
+# Routers
 from routes.auth import router as auth_router
 from routes.profile import router as profile_router
 from routes.analyze import router as analyze_router
 from routes.dashboard import router as dashboard_router
+from routes.realtime import router as realtime_router
+from routes.reports import router as reports_router
+
+# Core
+from database.mongodb import db
+from database.indexes import create_indexes
 from config import get_settings
 from logger import setup_logger
-from exceptions import (
-    ValidationException,
-    DatabaseException,
-    UserAlreadyExistsException,
-    InvalidCredentialsException,
-    InvalidTokenException,
-    ProfileNotFoundException,
-    ProfileAlreadyExistsException
-)
+
+# Exceptions
+from exceptions import *
 
 logger = setup_logger(__name__)
 settings = get_settings()
 
-# Initialize FastAPI app with metadata
+# ✅ CREATE APP FIRST
 app = FastAPI(
     title="AI Stress Management API",
     description="Backend API for AI-powered stress management system",
@@ -37,7 +34,8 @@ app = FastAPI(
     openapi_url="/api/openapi.json"
 )
 
-# Configure CORS
+# ================= MIDDLEWARE =================
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -46,152 +44,113 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Rate Limiter
+# Rate limiter
 limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter
 
 
-# Include routers
+# ================= STARTUP =================
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info("🚀 Application startup initiated")
+
+    logger.info("🔧 Creating DB indexes...")
+    success = await create_indexes(db)
+
+    if success:
+        logger.info("✅ DB indexes ready")
+    else:
+        logger.warning("⚠️ Index creation partially failed")
+
+    logger.info(f"Debug mode: {settings.debug}")
+    logger.info(f"Environment: {settings.environment}")
+
+
+# ================= ROUTERS =================
+
 app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(analyze_router)
 app.include_router(dashboard_router)
+app.include_router(realtime_router)
+app.include_router(reports_router)   # ✅ FIXED POSITION
 
 
-# Health check endpoint
+# ================= BASIC ROUTES =================
+
+@app.get("/")
+async def root():
+    return {
+        "message": "AI Stress Management API",
+        "status": "active",
+        "docs": "/api/docs"
+    }
+
+
 @app.get("/health")
 async def health_check():
-    """Health check endpoint to verify API is running."""
     return {
         "status": "healthy",
-        "message": "Backend API is running",
         "version": "1.0.0"
     }
 
 
-# Root endpoint
-@app.get("/")
-async def root():
-    """Root endpoint with API information."""
-    return {
-        "message": "AI Stress Management API",
-        "status": "active",
-        "endpoints": {
-            "docs": "/api/docs",
-            "health": "/health",
-            "auth": "/auth"
-        }
-    }
+# ================= EXCEPTION HANDLERS =================
 
-
-# Custom exception handlers
 @app.exception_handler(ValidationException)
 async def validation_exception_handler(request: Request, exc: ValidationException):
-    """Handle validation exceptions."""
     logger.warning(f"Validation error: {exc.detail}")
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail, "type": "validation_error"}
+        content={"success": False, "message": exc.detail, "type": "validation_error"}
     )
 
 
 @app.exception_handler(DatabaseException)
 async def database_exception_handler(request: Request, exc: DatabaseException):
-    """Handle database exceptions."""
     logger.error(f"Database error: {exc.detail}")
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail, "type": "database_error"}
-    )
-
-
-@app.exception_handler(UserAlreadyExistsException)
-async def user_exists_exception_handler(request: Request, exc: UserAlreadyExistsException):
-    """Handle user already exists exceptions."""
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"detail": exc.detail, "type": "user_exists_error"}
+        content={"success": False, "message": exc.detail, "type": "database_error"}
     )
 
 
 @app.exception_handler(InvalidCredentialsException)
-async def invalid_credentials_exception_handler(request: Request, exc: InvalidCredentialsException):
-    """Handle invalid credentials exceptions."""
+async def invalid_credentials_handler(request: Request, exc: InvalidCredentialsException):
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail, "type": "auth_error"}
-    )
-
-
-@app.exception_handler(InvalidTokenException)
-async def invalid_token_exception_handler(request: Request, exc: InvalidTokenException):
-    """Handle invalid token exceptions."""
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"detail": exc.detail, "type": "token_error"}
+        content={"success": False, "message": exc.detail}
     )
 
 
 @app.exception_handler(ProfileNotFoundException)
-async def profile_not_found_exception_handler(request: Request, exc: ProfileNotFoundException):
-    """Handle profile not found exceptions."""
+async def profile_not_found_handler(request: Request, exc: ProfileNotFoundException):
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail, "type": "not_found_error"}
-    )
-
-
-@app.exception_handler(ProfileAlreadyExistsException)
-async def profile_exists_exception_handler(request: Request, exc: ProfileAlreadyExistsException):
-    """Handle profile already exists exceptions."""
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"detail": exc.detail, "type": "profile_exists_error"}
+        content={"success": False, "message": exc.detail}
     )
 
 
 @app.exception_handler(RateLimitExceeded)
-async def rate_limit_exception_handler(request: Request, exc: RateLimitExceeded):
-    """Handle rate limit exceeded exceptions."""
-    logger.warning(f"Rate limit exceeded for {get_remote_address()}")
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     return JSONResponse(
         status_code=429,
-        content={"detail": "Too many requests", "type": "rate_limit_error"}
-    )
-
-
-@app.exception_handler(HTTPException)
-async def http_exception_handler(request: Request, exc: HTTPException):
-    """Handle generic HTTP exceptions."""
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"detail": exc.detail}
+        content={"success": False, "message": "Too many requests"}
     )
 
 
 @app.exception_handler(Exception)
-async def general_exception_handler(request: Request, exc: Exception):
-    """Handle all unhandled exceptions."""
-    logger.error(f"Unhandled exception: {str(exc)}", exc_info=True)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled error: {str(exc)}", exc_info=True)
     return JSONResponse(
         status_code=500,
-        content={"detail": "Internal server error", "type": "server_error"}
+        content={"success": False, "message": "Internal server error"}
     )
 
 
-# Startup event
-@app.on_event("startup")
-async def startup_event():
-    """Perform startup tasks."""
-    logger.info("Application startup initiated")
-    logger.info(f"Debug mode: {settings.debug}")
-    logger.info(f"Log level: {settings.log_level}")
-    logger.info("All routers loaded successfully")
+# ================= SHUTDOWN =================
 
-
-# Shutdown event
 @app.on_event("shutdown")
 async def shutdown_event():
-    """Perform shutdown tasks."""
-    logger.info("Application shutdown initiated")
-
+    logger.info("🛑 Application shutdown")

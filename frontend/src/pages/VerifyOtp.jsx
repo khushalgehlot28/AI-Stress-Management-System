@@ -57,16 +57,19 @@ function VerifyOtp() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-200 via-pink-100 to-purple-300 flex items-center justify-center px-6">
+    <div className="min-h-screen bg-gradient-to-br from-[#0f0c29] via-[#1a1040] to-[#0d1b3e] flex items-center justify-center px-6 relative overflow-hidden">
+      {/* Animated Orbs */}
+      <div className="absolute top-[-200px] left-[-150px] w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-transparent rounded-full blur-3xl animate-pulse" />
+      <div className="absolute bottom-[-100px] right-[-100px] w-[500px] h-[500px] bg-gradient-to-tl from-cyan-500/15 to-transparent rounded-full blur-3xl animate-pulse" />
 
-      <div className="w-full max-w-md bg-white/70 backdrop-blur-xl rounded-3xl shadow-2xl p-10 fade-in">
+      <div className="w-full max-w-md bg-white/5 backdrop-blur-xl rounded-3xl shadow-2xl p-10 border border-white/10 relative z-10">
 
         {/* Heading */}
-        <h1 className="text-3xl font-bold text-gray-800 text-center mb-2">
+        <h1 className="text-3xl font-bold text-[#f0ecff] text-center mb-2">
           Verify OTP
         </h1>
 
-        <p className="text-gray-600 text-center mb-8">
+        <p className="text-[#a78bfa] text-center mb-8">
           Enter the 4-digit code sent to your email
         </p>
 

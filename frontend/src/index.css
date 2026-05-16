@@ -29,15 +29,41 @@
 
 .animate-scan {
   background-size: 200% 100%;
-  animation: scan 2s linear infinite;
+  animation: scan 1s linear infinite;
 }
 
 @keyframes scan {
   0% {
-    background-position: -100% 0;
+    background-position: -200% 0;
   }
   100% {
-    background-position: 100% 0;
+    background-position: 200% 0;
+  }
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+.animate-scan-vertical {
+  background-size: 100% 200%;
+  animation: scan-vertical 1.5s linear infinite;
+}
+
+@keyframes scan-vertical {
+  0% {
+    background-position: 0 -200%;
+  }
+  100% {
+    background-position: 0 200%;
   }
 }
 

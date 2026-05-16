@@ -1,14 +1,17 @@
 """
 User profile routes for profile management.
+Enhanced with consistent response formatting.
 """
 
+from datetime import datetime
 from fastapi import APIRouter, Depends, status
 from database.mongodb import db
 from models.profile_model import ProfileCreate, ProfileResponse
 from utils.jwt_handler import get_current_user
+from utils.responses import APIResponse, format_profile_response
+from utils.sanitization import sanitize_string
 from exceptions import ProfileNotFoundException, ProfileAlreadyExistsException, DatabaseException
 from logger import setup_logger
-from datetime import datetime
 
 logger = setup_logger(__name__)
 
@@ -28,7 +31,7 @@ async def create_profile(
         current_user: Current authenticated user
     
     Returns:
-        Success message
+        Success response with profile ID
     """
     try:
         email = current_user.get("sub")
@@ -44,20 +47,23 @@ async def create_profile(
         profile_doc = {
             "user_email": email,
             "age": profile.age,
-            "gender": profile.gender,
+            "gender": profile.gender.value,
+            "occupation": sanitize_string(profile.occupation) if profile.occupation else None,
             "stress_score": 0,
+            "stress_level": "Low Stress",
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow(),
             "analysis_history": []
         }
         
         result = await db.profiles.insert_one(profile_doc)
-        logger.info(f"Profile created for user: {email}")
+        logger.info(f"Profile created for user: {email} with ID: {result.inserted_id}")
         
-        return {
-            "message": "Profile created successfully",
-            "profile_id": str(result.inserted_id)
-        }
+        return APIResponse.created(
+            data={"profile_id": str(result.inserted_id)},
+            message="Profile created successfully",
+            resource_id=str(result.inserted_id)
+        )
     
     except ProfileAlreadyExistsException:
         raise
@@ -87,13 +93,11 @@ async def get_profile(current_user: dict = Depends(get_current_user)):
             logger.warning(f"Profile not found for user: {email}")
             raise ProfileNotFoundException()
         
-        # Convert ObjectId to string
-        profile["_id"] = str(profile.get("_id"))
-        profile["created_at"] = profile.get("created_at").isoformat() if profile.get("created_at") else None
-        profile["updated_at"] = profile.get("updated_at").isoformat() if profile.get("updated_at") else None
-        
         logger.info(f"Profile fetched successfully for user: {email}")
-        return profile
+        return APIResponse.success(
+            data=format_profile_response(profile),
+            message="Profile retrieved successfully"
+        )
     
     except ProfileNotFoundException:
         raise
@@ -126,7 +130,8 @@ async def update_profile(
             {
                 "$set": {
                     "age": profile.age,
-                    "gender": profile.gender,
+                    "gender": profile.gender.value,
+                    "occupation": sanitize_string(profile.occupation) if profile.occupation else None,
                     "updated_at": datetime.utcnow()
                 }
             }
@@ -140,14 +145,17 @@ async def update_profile(
         
         # Fetch and return updated profile
         updated_profile = await db.profiles.find_one({"user_email": email})
-        updated_profile["_id"] = str(updated_profile.get("_id"))
         
-        return {
-            "message": "Profile updated successfully",
-            "profile": updated_profile
-        }
+        return APIResponse.updated(
+            data=format_profile_response(updated_profile),
+            message="Profile updated successfully"
+        )
     
     except ProfileNotFoundException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to update profile: {str(e)}")
+        raise DatabaseException("Failed to update profile")
         raise
     except Exception as e:
         logger.error(f"Failed to update profile: {str(e)}")

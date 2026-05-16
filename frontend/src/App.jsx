@@ -16,6 +16,7 @@ import StressAnalysis from "./pages/StressAnalysis";
 import Result from "./pages/Result";
 import MonthlyReport from "./pages/MonthlyReport";
 import AiChat from "./pages/AiChat";
+import RealTimeAnalysis from "./pages/RealTimeAnalysis";
 
 function App() {
   return (
@@ -44,9 +45,7 @@ function App() {
         path="/doctor-dashboard"
         element={
           <ProtectedRoute>
-            <Layout>
-              <DoctorDashboard />
-            </Layout>
+            <DoctorDashboard />
           </ProtectedRoute>
         }
       />
@@ -96,6 +95,16 @@ function App() {
           <ProtectedRoute>
             <Layout>
               <AiChat />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/realtime-analysis"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <RealTimeAnalysis />
             </Layout>
           </ProtectedRoute>
         }

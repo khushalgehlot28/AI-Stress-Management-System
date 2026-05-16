@@ -2,10 +2,12 @@
 Stress analysis routes for analyzing user stress levels.
 """
 
+from datetime import datetime
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
 from utils.jwt_handler import get_current_user
 from database.mongodb import db
+from models.profile_model import StressLevelEnum
 from exceptions import ValidationException, DatabaseException, ProfileNotFoundException
 from logger import setup_logger
 
@@ -21,21 +23,21 @@ class StressAnalysisRequest(BaseModel):
 
 
 class StressAnalysisResponse(BaseModel):
-    """Stress analysis response model."""
-    stress_level: str
+    """Stress analysis response model with ISO formatted timestamp."""
+    stress_level: StressLevelEnum
     score: int
     recommendations: list[str]
     timestamp: str
 
 
-def get_stress_level(score: int) -> str:
+def get_stress_level(score: int) -> StressLevelEnum:
     """Determine stress level based on score."""
     if score < 3:
-        return "Low Stress"
+        return StressLevelEnum.LOW
     elif score < 7:
-        return "Moderate Stress"
+        return StressLevelEnum.MODERATE
     else:
-        return "High Stress"
+        return StressLevelEnum.HIGH
 
 
 def get_recommendations(score: int) -> list[str]:
@@ -92,14 +94,16 @@ async def analyze_stress(
             {
                 "$set": {
                     "stress_score": data.score,
-                    "last_analysis": __import__('datetime').datetime.utcnow()
+                    "stress_level": stress_level.value,
+                    "last_analysis": datetime.utcnow(),
+                    "updated_at": datetime.utcnow()
                 },
                 "$push": {
                     "analysis_history": {
                         "score": data.score,
-                        "level": stress_level,
+                        "level": stress_level.value,
                         "notes": data.notes,
-                        "timestamp": __import__('datetime').datetime.utcnow()
+                        "timestamp": datetime.utcnow()
                     }
                 }
             }
@@ -109,14 +113,16 @@ async def analyze_stress(
             logger.warning(f"Profile not found for user: {email}")
             raise ProfileNotFoundException()
         
-        logger.info(f"Stress analyzed for user {email}: Level = {stress_level}, Score = {data.score}")
+        logger.info(f"Stress analyzed for user {email}: Level = {stress_level.value}, Score = {data.score}")
         
-        return StressAnalysisResponse(
+        analysis_response = StressAnalysisResponse(
             stress_level=stress_level,
             score=data.score,
             recommendations=recommendations,
-            timestamp=__import__('datetime').datetime.utcnow().isoformat()
+            timestamp=datetime.utcnow().isoformat()
         )
+        
+        return analysis_response
     
     except ProfileNotFoundException:
         raise

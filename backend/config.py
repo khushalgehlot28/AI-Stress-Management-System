@@ -45,6 +45,7 @@ class Settings(BaseSettings):
         """Pydantic config."""
         env_file = ".env"
         case_sensitive = False
+        extra = "allow"
 
 
 @lru_cache()

@@ -31,6 +31,6 @@ export async function getDashboard() {
     return mockDashboard;
   }
 
-  const res = await client.get("/dashboard/");
-  return res.data;
+  const res = await client.get("/dashboard");
+  return res.data?.data || res.data;
 }
