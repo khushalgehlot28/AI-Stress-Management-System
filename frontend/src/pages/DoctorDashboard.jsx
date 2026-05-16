@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import ParticleField from "../components/ParticleField";
 
 /* ── Animated counter ── */
 function Counter({ end, suffix = "", duration = 1600 }) {
@@ -618,14 +619,8 @@ export default function DoctorDashboard() {
 
       <div className="dd-root">
 
-        {/* Particles */}
-        {particles.map(p => (
-          <div key={p.id} className="dd-particle" style={{
-            left: `${p.x}%`, top: `${p.y}%`,
-            width: p.size, height: p.size,
-            animationDuration: `${p.dur}s`, animationDelay: `${p.delay}s`,
-          }} />
-        ))}
+        {/* Particle background */}
+        <ParticleField count={16} />
 
         {/* ── NAV ── */}
         <nav className={`dd-nav ${mounted ? "mounted" : ""}`}>

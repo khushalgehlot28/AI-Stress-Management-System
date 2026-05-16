@@ -6,6 +6,9 @@ import {
   Line,
   ResponsiveContainer,
 } from "recharts";
+import ParticleField from "../components/ParticleField";
+import AnimatedCounter from "../components/AnimatedCounter";
+import StressGauge from "../components/StressGauge";
 
 /* ─── Google Fonts (add to your index.html <head> if not already present) ───
    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -446,8 +449,7 @@ function PatientDashboard() {
                 <i className="ti ti-brain" aria-hidden="true" style={{ color: "#a78bfa" }} />
               </div>
               <div style={S.metricValue("#c4b5fd")}>
-                {Number(userData.stress_score) || 0}
-                <span style={{ fontSize: 16, color: "#5a5382" }}>/10</span>
+                <AnimatedCounter value={Math.round((Number(userData.stress_score) || 0))} suffix="/10" />
               </div>
               <span style={S.metricBadge("rgba(251,146,60,0.15)", "#fb923c")}>
                 ⬆ {stats.current_stress_level}
@@ -473,7 +475,9 @@ function PatientDashboard() {
               <div style={S.metricIcon("rgba(56,189,248,0.15)")}>
                 <i className="ti ti-chart-dots" aria-hidden="true" style={{ color: "#38bdf8" }} />
               </div>
-              <div style={S.metricValue("#7dd3fc")}>{stats.total_analyses}</div>
+              <div style={S.metricValue("#7dd3fc")}>
+                <AnimatedCounter value={stats.total_analyses || 0} />
+              </div>
               <div style={S.metricSub}>Completed assessments</div>
               <span style={{ ...S.metricBadge("rgba(52,211,153,0.15)", "#34d399"), marginTop: 14 }}>
                 ✓ Active
@@ -487,8 +491,7 @@ function PatientDashboard() {
                 <i className="ti ti-activity" aria-hidden="true" style={{ color: "#34d399" }} />
               </div>
               <div style={S.metricValue("#6ee7b7")}>
-                {(stats.average_stress || 0).toFixed(1)}
-                <span style={{ fontSize: 16, color: "#3d5c50" }}>/10</span>
+                <AnimatedCounter value={Math.round((stats.average_stress || 0) * 10)} suffix="/10" />
               </div>
               <div style={S.metricSub}>Over all analyses</div>
             </div>
@@ -506,7 +509,7 @@ function PatientDashboard() {
             </div>
 
             <div style={{ ...S.panel, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <StressRing score={Number(userData.stress_score) || 0} />
+              <StressGauge value={(Number(userData.stress_score) || 0) * 10} />
             </div>
           </div>
 

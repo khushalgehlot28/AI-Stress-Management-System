@@ -28,3 +28,16 @@ export const getMonthSessions = async (userId, month) => {
   );
   return rows;
 };
+
+// Used by monthly generator (improvement_rate).
+export const getAvgStressForMonthByYM = async ({ userId, ym }) => {
+  // avg_stress is AVG(score * 10) for stress_analyses
+  const [rows] = await pool.query(
+    `SELECT AVG(score * 10) AS avg_stress
+     FROM stress_analyses
+     WHERE user_id = ? AND DATE_FORMAT(created_at, "%Y-%m") = ?`,
+    [userId, ym]
+  );
+  return rows[0]?.avg_stress ?? 0;
+};
+

@@ -1,66 +1,184 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback, useContext } from "react";
+import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
 
 function AiChat() {
-  const [messages, setMessages] = useState([
-    {
-      sender: "ai",
-      text: "Hello 👋 I'm your AI wellness assistant. How are you feeling today?",
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    }
-  ]);
-
+  const { user } = useAuth();
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isAtBottom, setIsAtBottom] = useState(true);
+  const [queued, setQueued] = useState([]);
+  const [offline, setOffline] = useState(!navigator.onLine);
+  const [toast, setToast] = useState(null);
+  const [showClearModal, setShowClearModal] = useState(false);
+  const [showEmergency, setShowEmergency] = useState(false);
 
+  const chatContainerRef = useRef(null);
   const chatEndRef = useRef(null);
 
+  const QUICK_REPLIES = ["Tell me more", "I feel anxious", "Help me breathe", "I can't sleep"];
+
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+    // load history on mount
+    let mounted = true;
+    (async () => {
+      try {
+        const res = await api.aiChat.getHistory();
+        if (!mounted) return;
+        const mapped = (res?.history || []).map((m) => ({
+          sender: m.sender === 'ai' ? 'ai' : 'user',
+          text: m.text,
+          time: new Date(m.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          iso: m.sent_at
+        }));
+        setMessages(mapped);
+      } catch (err) {
+        console.error('Failed loading chat history', err);
+        setToast({ message: 'Failed to load chat history', retry: () => window.location.reload() });
+      }
+    })();
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+    const onOnline = () => setOffline(false);
+    const onOffline = () => setOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
 
-    const now = new Date().toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit"
-    });
-
-    const userMessage = {
-      sender: "user",
-      text: input,
-      time: now
+    return () => {
+      mounted = false;
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
     };
+  }, []);
 
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
-    setLoading(true);
+  // auto-scroll except when user scrolls up
+  useEffect(() => {
+    const el = chatContainerRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+      setIsAtBottom(atBottom);
+    };
+    el.addEventListener('scroll', onScroll);
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
 
-    // Simulated AI response (replace with backend later)
-    setTimeout(() => {
-      const aiResponse = {
-        sender: "ai",
-        text: "I understand. Try taking a deep breath and relaxing your shoulders. You're doing great.",
-        time: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit"
-        })
-      };
+  useEffect(() => {
+    if (isAtBottom) chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading, isAtBottom]);
 
-      setMessages((prev) => [...prev, aiResponse]);
-      setLoading(false);
-    }, 1200);
+  // flush queued messages when back online
+  useEffect(() => {
+    if (!offline && queued.length > 0) {
+      (async () => {
+        for (const q of queued) {
+          try {
+            await sendToApi(q.text, { localEchoId: q.id });
+            setQueued((prev) => prev.filter((x) => x.id !== q.id));
+          } catch (err) {
+            // leave in queue
+            console.error('Queued send failed', err);
+            break;
+          }
+        }
+      })();
+    }
+  }, [offline, queued]);
+
+  const estimateTypingDelay = (text) => {
+    const est = Math.min(1500, Math.max(800, text.length * 12));
+    return est;
   };
 
-  const handleKeyPress = (e) => {
-    if (e.key === "Enter") {
-      handleSend();
+  const containsCrisis = (text = '') => {
+    const k = [
+      'suicide',
+      'kill myself',
+      'self-harm',
+      'end my life',
+      'hurt myself',
+      'want to die',
+      'i want to die',
+      'kill yourself'
+    ];
+    const t = String(text).toLowerCase();
+    return k.some((kw) => t.includes(kw));
+  };
+
+
+  const pushMessage = (msg) => setMessages((prev) => [...prev, msg]);
+
+  const sendToApi = async (text, opts = {}) => {
+    // returns reply
+    const nowIso = new Date().toISOString();
+    try {
+      const data = await api.aiChat.sendMessage(text);
+      const reply = data?.reply || '';
+      const iso = data?.timestamp || data?.sent_at || new Date().toISOString();
+      const isCrisis = !!data?.isCrisis || containsCrisis(reply);
+
+      // typing delay based on reply length
+      const delay = estimateTypingDelay(reply);
+      // keep typing indicator visible for remaining time (if loading already shown)
+      await new Promise((r) => setTimeout(r, delay));
+
+      pushMessage({ sender: 'ai', text: reply, time: new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), iso });
+
+      if (isCrisis) setShowEmergency(true);
+
+      return reply;
+    } catch (err) {
+      throw err;
     }
+  };
+
+  const handleSend = async (manualText) => {
+    const text = (manualText ?? (input || '')).trim();
+
+    if (!text) return;
+    if (text.length > 500) {
+      setToast({ message: 'Message too long (max 500 chars)' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const userMsg = { sender: 'user', text, time: new Date(nowIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), iso: nowIso };
+    pushMessage(userMsg);
+    setInput('');
+
+    if (offline) {
+      // queue message
+      const id = Date.now() + Math.random();
+      setQueued((q) => [...q, { id, text }]);
+      setToast({ message: "You're offline — message queued" });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await sendToApi(text);
+    } catch (err) {
+      console.error('Send failed', err);
+      setToast({ message: 'Failed to send message', retry: () => handleSend(text) });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } };
+
+  const initials = (user?.name || 'U').split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase();
+
+  const clearChat = () => {
+    setShowClearModal(false);
+    setMessages([]);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0f0c29] via-[#1a1040] to-[#0d1b3e] p-6 flex flex-col relative overflow-hidden">
-      {/* Animated Orbs */}
+    <div className="min-h-screen flex items-center justify-center bg-[#0f0c29]">
+      <div className="relative w-full max-w-3xl mx-auto px-4 py-8">
+
+
       <div className="absolute top-[-200px] left-[-150px] w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-transparent rounded-full blur-3xl animate-pulse" />
       <div className="absolute bottom-[-100px] right-[-100px] w-[500px] h-[500px] bg-gradient-to-tl from-cyan-500/15 to-transparent rounded-full blur-3xl animate-pulse" />
 
@@ -75,38 +193,45 @@ function AiChat() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-sm text-green-400 font-medium">
-          <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-          Online
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 text-sm text-green-400 font-medium">
+            <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+            Online
+          </div>
+          <button onClick={() => setShowClearModal(true)} className="text-sm text-[#cbd5e1] bg-white/5 px-3 py-1 rounded-md">Clear chat</button>
         </div>
       </div>
 
       {/* Chat Container */}
-      <div className="flex-1 bg-white/5 backdrop-blur-xl rounded-2xl shadow-lg p-6 overflow-y-auto mb-4 border border-white/10 relative z-10">
+      <div ref={chatContainerRef} className="flex-1 bg-white/5 backdrop-blur-xl rounded-2xl shadow-lg p-6 overflow-y-auto mb-4 border border-white/10 relative z-10">
+
+        {showEmergency && (
+          <div className="mb-4 p-3 rounded-md bg-red-600 text-white">
+            If you or someone is in immediate danger, contact emergency services and crisis hotlines: iCall India: 9152987821 • Vandrevala Foundation: 1860-2662-345
+          </div>
+        )}
 
         {messages.map((msg, index) => (
-          <div
-            key={index}
-            className={`mb-5 flex ${
-              msg.sender === "user" ? "justify-end" : "justify-start"
-            }`}
-          >
-            <div
-              className={`px-5 py-3 rounded-2xl max-w-sm shadow-sm transition-all ${
-                msg.sender === "user"
-                  ? "bg-gradient-to-r from-[#7c3aed] to-[#38bdf8] text-white"
-                  : "bg-white/10 text-[#c4b5fd] border border-white/10"
-              }`}
-            >
-              <p className="text-sm">{msg.text}</p>
-              <p className="text-xs mt-2 opacity-70 text-right">
-                {msg.time}
-              </p>
+          <div key={index} style={{ animation: `fadeInUp 360ms ease both`, animationDelay: `${index * 40}ms` }} className={`mb-5 flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+            {msg.sender === 'ai' && (
+              <div className="mr-3 flex items-end">
+                <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-sm text-white/90">NC</div>
+              </div>
+            )}
+
+            <div title={msg.iso ? new Date(msg.iso).toLocaleString() : ''} className={`px-5 py-3 rounded-2xl max-w-sm shadow-sm transition-all ${msg.sender === 'user' ? 'bg-gradient-to-r from-[#7c3aed] to-[#38bdf8] text-white' : 'bg-white/10 text-[#c4b5fd] border border-white/10'}`}>
+              <p className="text-sm whitespace-pre-wrap">{msg.text}</p>
+              <p className="text-xs mt-2 opacity-70 text-right">{msg.time}</p>
             </div>
+
+            {msg.sender === 'user' && (
+              <div className="ml-3 flex items-end">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#7c3aed] to-[#38bdf8] flex items-center justify-center text-sm text-white">{initials}</div>
+              </div>
+            )}
           </div>
         ))}
 
-        {/* Typing Indicator */}
         {loading && (
           <div className="flex justify-start mb-4">
             <div className="bg-white/10 border border-white/10 px-4 py-2 rounded-2xl flex gap-1">
@@ -121,32 +246,48 @@ function AiChat() {
       </div>
 
       {/* Input Section */}
-      <div className="bg-white/5 backdrop-blur-xl rounded-2xl shadow-lg p-4 flex gap-3 items-center border border-white/10 relative z-10">
+      <div className="bg-white/5 backdrop-blur-xl rounded-2xl shadow-lg p-4 flex flex-col gap-3 items-center border border-white/10 relative z-10">
+        <div className="w-full flex items-center gap-3">
+          <textarea maxLength={500} rows={2} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyPress} placeholder="Share how you're feeling..." className="flex-1 px-4 py-3 rounded-xl border border-white/15 bg-white/5 text-[#f0ecff] placeholder-[#6b63a0] focus:outline-none focus:ring-2 focus:ring-[#7c3aed] text-sm resize-none" />
+          <button onClick={() => handleSend()} disabled={!input.trim()} className={`px-6 py-3 rounded-xl font-medium transition duration-200 ${input.trim() ? 'bg-gradient-to-r from-[#7c3aed] to-[#38bdf8] text-white' : 'bg-white/10 text-[#6b63a0] cursor-not-allowed'}`}>Send</button>
+        </div>
 
-        <input
-          type="text"
-          placeholder="Share how you're feeling..."
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyPress}
-          className="flex-1 px-4 py-3 rounded-xl border border-white/15 bg-white/5 text-[#f0ecff] placeholder-[#6b63a0] focus:outline-none focus:ring-2 focus:ring-[#7c3aed] text-sm"
-        />
+        <div className="w-full flex justify-between items-center text-sm text-[#cbd5e1]">
+          <div>{input.length}/500</div>
+          <div className="flex items-center gap-3">
+            {QUICK_REPLIES.map((q) => (
+              <button key={q} onClick={() => handleSend(q)} className="px-3 py-1 bg-white/6 rounded-full text-xs">{q}</button>
+            ))}
+          </div>
+        </div>
 
-        <button
-          onClick={handleSend}
-          disabled={!input.trim()}
-          className={`px-6 py-3 rounded-xl font-medium transition duration-200 ${
-            input.trim()
-              ? "bg-gradient-to-r from-[#7c3aed] to-[#38bdf8] hover:from-[#8b4aed] hover:to-[#48bff8] text-white active:scale-95"
-              : "bg-white/10 text-[#6b63a0] cursor-not-allowed"
-          }`}
-        >
-          Send
-        </button>
+        {toast && (
+          <div className="absolute bottom-20 right-6 bg-red-600 text-white px-4 py-2 rounded-md">
+            <div className="flex items-center gap-3">
+              <div>{toast.message}</div>
+              {toast.retry && <button onClick={() => { toast.retry(); setToast(null); }} className="underline">Retry</button>}
+            </div>
+          </div>
+        )}
 
+        {showClearModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/50" onClick={() => setShowClearModal(false)} />
+            <div className="bg-white rounded-lg p-6 z-10 w-96">
+              <h3 className="font-bold mb-3">Clear chat?</h3>
+              <p className="text-sm mb-6">This will remove the local chat history. Messages saved on the server will remain.</p>
+              <div className="flex justify-end gap-3">
+                <button onClick={() => setShowClearModal(false)} className="px-4 py-2">Cancel</button>
+                <button onClick={clearChat} className="px-4 py-2 bg-red-600 text-white rounded">Clear</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
+  </div>
   );
 }
+
 
 export default AiChat;

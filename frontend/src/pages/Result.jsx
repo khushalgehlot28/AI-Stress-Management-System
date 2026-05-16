@@ -1,4 +1,7 @@
 import { useNavigate } from "react-router-dom";
+import ParticleField from "../components/ParticleField";
+import AnimatedCounter from "../components/AnimatedCounter";
+import { useEffect } from "react";
 
 function Result() {
   const navigate = useNavigate();
@@ -54,6 +57,17 @@ function Result() {
     return "text-red-600";
   };
 
+  useEffect(() => {
+    (async () => {
+      try {
+        if (analysisResult.stressLevel < 30) {
+          const confetti = await import('canvas-confetti');
+          confetti.default({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
+        }
+      } catch (e) { /* canvas-confetti not available */ }
+    })();
+  }, []);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-purple-200">
       
@@ -79,6 +93,7 @@ function Result() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-8 py-12">
+        <ParticleField count={18} />
 
         {/* Main Score Card */}
         <div className={`bg-gradient-to-br ${getStressColor(analysisResult.stressLevel)} rounded-3xl shadow-2xl p-10 mb-8 text-white`}>
@@ -89,7 +104,7 @@ function Result() {
               <div className="relative w-40 h-40">
                 <div className="absolute inset-0 rounded-full bg-white/20 flex items-center justify-center">
                   <div className="text-center">
-                    <p className="text-6xl font-bold">{analysisResult.stressLevel}</p>
+                    <p className="text-6xl font-bold"><AnimatedCounter value={analysisResult.stressLevel} duration={2000} /></p>
                     <p className="text-lg mt-2">Stress %</p>
                   </div>
                 </div>
@@ -242,5 +257,17 @@ function Result() {
     </div>
   );
 }
+
+// Confetti effect when stress is low
+useEffect(() => {
+  (async () => {
+    try {
+      if (analysisResult.stressLevel < 30) {
+        const confetti = await import('canvas-confetti');
+        confetti.default({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
+      }
+    } catch (e) { /* optional: confetti not installed */ }
+  })();
+}, []);
 
 export default Result;

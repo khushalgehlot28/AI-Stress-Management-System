@@ -6,7 +6,9 @@ import { verifyToken, validateRequest } from '../middleware/auth.js';
 const router = express.Router();
 
 router.get('/monthly', verifyToken, reportsController.getCurrentMonthlyReport);
-router.get('/monthly/:month', verifyToken, [param('month').matches(/^\d{4}-\d{2}$/).withMessage('Month must use YYYY-MM format.')], validateRequest, reportsController.getMonthlyReport);
+// `month` should be "February 2026" (e.g., for cached row lookup).
+router.get('/monthly/:month', verifyToken, [param('month').isString().withMessage('Month is required.')], validateRequest, reportsController.getMonthlyReport);
+
 router.post('/generate', verifyToken, reportsController.generateMonthlyReport);
 
 export default router;

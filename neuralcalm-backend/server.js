@@ -18,9 +18,12 @@ import doctorRoutes from './src/routes/doctor.js';
 import errorHandler from './src/middleware/errorHandler.js';
 import { verifyToken } from './src/middleware/auth.js';
 
+import { startMonthlyReportsCron } from './src/services/monthlyReportsCron.js';
+
 dotenv.config();
 
 const app = express();
+
 const server = http.createServer(app);
 const io = new SocketServer(server, {
   cors: {
@@ -111,9 +114,27 @@ io.on('connection', (socket) => {
     const room = `consultation_${doctorId}_${patientId}`;
     socket.to(room).emit('stop_typing', { doctorId, patientId });
   });
+
+  // Optional typing/read events for improved UX.
+  socket.on('user_joined', ({ doctorId, patientId, userRole }) => {
+    const room = `consultation_${doctorId}_${patientId}`;
+    socket.to(room).emit('user_joined', { doctorId, patientId, userRole });
+  });
+
+  socket.on('read_receipt', async ({ doctorId, patientId, messageId }) => {
+    const room = `consultation_${doctorId}_${patientId}`;
+    // Persisting read state is handled by HTTP call (markMessagesRead) when messages are fetched.
+    // For real-time UI we still emit a receipt event.
+    io.to(room).emit('read_receipt', { doctorId, patientId, messageId });
+  });
 });
+
+
+// Start cron jobs
+startMonthlyReportsCron(console);
 
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`NeuralCalm backend running on port ${PORT}`);
 });
+

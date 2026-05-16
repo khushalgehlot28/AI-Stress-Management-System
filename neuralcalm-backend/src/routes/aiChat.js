@@ -5,7 +5,7 @@ import { verifyToken, validateRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
-router.get('/history', verifyToken, aiController.getChatHistory);
+router.get('/history', verifyToken, aiController.getHistory);
 router.post('/message', verifyToken, [body('message').trim().notEmpty().withMessage('Message content is required.')], validateRequest, aiController.sendMessage);
 
 export default router;

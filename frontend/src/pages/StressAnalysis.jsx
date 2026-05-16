@@ -1,5 +1,6 @@
 // frontend/src/pages/StressAnalysis.jsx
 import { useState } from "react";
+import ParticleField from "../components/ParticleField";
 import { useNavigate } from "react-router-dom";
 import { analysis } from "../services/api";
 
@@ -64,6 +65,8 @@ function StressAnalysis() {
 
       <div className="orb absolute top-[-200px] left-[-150px] w-[600px] h-[600px] rounded-full bg-purple-500 opacity-20 blur-3xl" style={{animationDuration:"9s"}} />
       <div className="orb absolute bottom-[-100px] right-[-100px] w-[500px] h-[500px] rounded-full bg-cyan-500 opacity-15 blur-3xl" style={{animationDuration:"12s",animationDelay:"2s"}} />
+
+          <ParticleField count={14} />
 
       <div className="max-w-2xl mx-auto px-4 md:px-6 relative z-10">
 

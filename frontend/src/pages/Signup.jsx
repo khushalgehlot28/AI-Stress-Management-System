@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import ParticleField from "../components/ParticleField";
 
 function Signup() {
   const navigate = useNavigate();
@@ -66,6 +67,8 @@ function Signup() {
       {/* Animated Orbs */}
       <div className="absolute top-[-200px] left-[-150px] w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-transparent rounded-full blur-3xl animate-pulse" />
       <div className="absolute bottom-[-100px] right-[-100px] w-[500px] h-[500px] bg-gradient-to-tl from-cyan-500/15 to-transparent rounded-full blur-3xl animate-pulse" />
+      {/* Particle background */}
+      <ParticleField count={18} />
       
       <div className="w-full max-w-md bg-white/5 backdrop-blur-xl rounded-3xl shadow-2xl p-10 border border-white/10 relative z-10">
         <h1 className="text-3xl font-bold text-[#f0ecff] text-center mb-2">Create Account</h1>

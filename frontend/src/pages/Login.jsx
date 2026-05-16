@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import ParticleField from "../components/ParticleField";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -10,12 +11,7 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [focused, setFocused] = useState("");
-  const [particles] = useState(() =>
-    Array.from({ length: 14 }, (_, i) => ({
-      id: i, x: Math.random() * 100, y: Math.random() * 100,
-      size: 2 + Math.random() * 4, delay: Math.random() * 5, dur: 5 + Math.random() * 7,
-    }))
-  );
+  
 
   useEffect(() => { setTimeout(() => setMounted(true), 60); }, []);
 
@@ -399,14 +395,8 @@ export default function Login() {
         <div className="lg-orb" style={{ width: 340, height: 340, bottom: "-10%", right: "-8%", background: "rgba(249,168,212,0.24)", animationDuration: "12s", animationDelay: "2s" }} />
         <div className="lg-orb" style={{ width: 200, height: 200, top: "55%", left: "42%", background: "rgba(124,58,237,0.14)", animationDuration: "7s", animationDelay: "1s" }} />
 
-        {/* Particles */}
-        {particles.map(p => (
-          <div key={p.id} className="lg-particle" style={{
-            left: `${p.x}%`, top: `${p.y}%`,
-            width: p.size, height: p.size,
-            animationDuration: `${p.dur}s`, animationDelay: `${p.delay}s`,
-          }} />
-        ))}
+        {/* Particle background */}
+        <ParticleField count={20} className="lg-particles" />
 
         {/* Nav */}
         <nav className={`lg-nav ${mounted ? "mounted" : ""}`}>

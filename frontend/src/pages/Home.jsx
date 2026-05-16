@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import faceImg from "../assets/face-scan.png.png";
+import ParticleField from "../components/ParticleField";
 
 /* ─── Floating Orb ─── */
 function Orb({ style }) {
@@ -680,21 +681,8 @@ export default function Home() {
         <Orb style={{ width: 320, height: 320, bottom: "-8%", right: "-6%", background: "rgba(249,168,212,0.25)", animationDuration: "11s", animationDelay: "2s" }} />
         <Orb style={{ width: 200, height: 200, top: "55%", left: "40%", background: "rgba(124,58,237,0.15)", animationDuration: "7s", animationDelay: "1s" }} />
 
-        {/* Particles */}
-        {particles.map(p => (
-          <div
-            key={p.id}
-            className="particle"
-            style={{
-              left: `${p.x}%`,
-              top: `${p.y}%`,
-              width: p.size,
-              height: p.size,
-              animationDuration: `${p.dur}s`,
-              animationDelay: `${p.delay}s`,
-            }}
-          />
-        ))}
+        {/* Particle background */}
+        <ParticleField count={18} />
 
         <div className="nc-grid">
 
