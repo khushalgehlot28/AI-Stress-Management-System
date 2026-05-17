@@ -259,15 +259,4 @@ function Result() {
 }
 
 // Confetti effect when stress is low
-useEffect(() => {
-  (async () => {
-    try {
-      if (analysisResult.stressLevel < 30) {
-        const confetti = await import('canvas-confetti');
-        confetti.default({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
-      }
-    } catch (e) { /* optional: confetti not installed */ }
-  })();
-}, []);
-
 export default Result;

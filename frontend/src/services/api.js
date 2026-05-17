@@ -1,6 +1,12 @@
 // Central API services (fetch-based) with auth attach + refresh+retry
 
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+// Support both VITE_API_URL and older VITE_API_BASE_URL (.env.example uses VITE_API_BASE_URL)
+const _envApi = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
+const BASE_URL = _envApi
+  ? _envApi.endsWith("/api")
+    ? _envApi
+    : `${_envApi.replace(/\/$/, "")}/api`
+  : "http://localhost:8000/api"; // backend quickstart defaults to port 8000
 
 let accessToken = null; // in-memory only
 

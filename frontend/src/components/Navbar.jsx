@@ -11,52 +11,58 @@ function Navbar() {
   };
 
   return (
-    <nav className="bg-white shadow-sm px-6 py-4 flex items-center justify-between">
+    <nav className="w-full bg-white shadow-md px-6 py-4 flex items-center justify-between sticky top-0 z-50">
       
-      {/* Logo / Title */}
-      <h3 className="text-xl font-bold text-purple-600">
+      {/* Logo */}
+      <Link
+        to="/"
+        className="text-2xl font-bold text-purple-600"
+      >
         AI Stress Management
-      </h3>
+      </Link>
 
-      {/* Links */}
+      {/* Right Side Links */}
       <div className="flex items-center gap-6">
-        
-        <Link to="/" className="text-gray-600 hover:text-purple-600 transition">
+
+        <Link
+          to="/"
+          className="text-gray-700 hover:text-purple-600"
+        >
           Home
         </Link>
 
-        {/* ✅ If NOT logged in */}
-        {!user && (
+        {!user ? (
           <>
-            <Link to="/login" className="text-gray-600 hover:text-purple-600 transition">
+            <Link
+              to="/login"
+              className="text-gray-700 hover:text-purple-600"
+            >
               Login
             </Link>
+
             <Link
               to="/signup"
-              className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition"
+              className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700"
             >
               Sign Up
             </Link>
           </>
-        )}
-
-        {/* ✅ If logged in */}
-        {user && (
+        ) : (
           <>
             <Link
               to="/dashboard"
-              className="text-gray-600 hover:text-purple-600 transition"
+              className="text-gray-700 hover:text-purple-600"
             >
               Dashboard
             </Link>
 
-            <span className="text-sm text-gray-500">
+            <span className="text-gray-500 text-sm">
               Hi, {user?.name || "User"}
             </span>
 
             <button
               onClick={handleLogout}
-              className="bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 transition"
+              className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600"
             >
               Logout
             </button>

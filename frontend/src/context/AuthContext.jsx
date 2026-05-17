@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { auth } from "../services/api";
+import * as mockAuth from "../services/api/auth";
 import { useNavigate } from "react-router-dom";
 
 const AuthContext = createContext(null);
@@ -25,9 +26,12 @@ function storeUser(user) {
 }
 
 export function AuthProvider({ children }) {
+  const mock = import.meta.env.VITE_MOCK === "true";
   const navigate = useNavigate();
 
+
   const [user, setUser] = useState(loadStoredUser());
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -37,9 +41,14 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(
     async (email, password) => {
+      if (mock) {
+        setUser({ id: "mock-doctor", name: "Mock Doctor", role: "doctor" });
+        setLoading(false);
+        return { ok: true, user: { role: "doctor" } };
+      }
+
       setLoading(true);
       setError(null);
-      const res = await auth.login(email, password);
       const nextUser = res?.user || res?.data?.user || res?.profile || loadStoredUser();
       setUser(nextUser || null);
       storeUser(nextUser || null);
@@ -51,14 +60,14 @@ export function AuthProvider({ children }) {
       setLoading(false);
       return res;
     },
-    [navigate]
+    [navigate, mock]
   );
 
   const signup = useCallback(
     async (payload) => {
       setLoading(true);
       setError(null);
-      const res = await auth.signup(payload);
+      const res = mock ? await mockAuth.signup(payload) : await auth.signup(payload);
       const nextUser = res?.user || res?.data?.user || res?.profile || loadStoredUser();
       setUser(nextUser || null);
       storeUser(nextUser || null);
@@ -70,25 +79,73 @@ export function AuthProvider({ children }) {
       setLoading(false);
       return res;
     },
-    [navigate]
+    [navigate, mock]
+  );
+
+  const doctorLogin = useCallback(
+    async (email, password) => {
+      setLoading(true);
+      setError(null);
+      const res = mock ? await mockAuth.doctorLogin(email, password) : await auth.doctorLogin(email, password);
+      const nextUser = res?.user || res?.data?.user || res?.profile || loadStoredUser();
+      setUser(nextUser || null);
+      storeUser(nextUser || null);
+      navigate("/doctor-dashboard", { replace: true });
+      setLoading(false);
+      return res;
+    },
+    [navigate, mock]
+  );
+
+  const doctorSignup = useCallback(
+    async (payload) => {
+      setLoading(true);
+      setError(null);
+      const res = mock ? await mockAuth.doctorSignup(payload) : await auth.doctorSignup(payload);
+      const nextUser = res?.user || res?.data?.user || res?.profile || loadStoredUser();
+      setUser(nextUser || null);
+      storeUser(nextUser || null);
+      navigate("/doctor-dashboard", { replace: true });
+      setLoading(false);
+      return res;
+    },
+    [navigate, mock]
   );
 
   const logout = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      await auth.logout();
+      if (import.meta.env.VITE_MOCK === "true") {
+        await mockAuth.logout?.();
+      } else {
+        await auth.logout();
+      }
+
     } finally {
       setUser(null);
       storeUser(null);
       setLoading(false);
-      navigate("/login", { replace: true });
+      if (navigate) navigate("/login", { replace: true });
     }
-  }, [navigate]);
+  }, [navigate, mock]);
+
 
   // On mount: try refresh token → auto-login if valid
   useEffect(() => {
+    if (import.meta.env.VITE_MOCK === "true") {
+      setUser({
+        id: "mock-user",
+        name: "Mock User",
+        role: "patient",
+      });
+      setLoading(false);
+      return;
+    }
+
     let mounted = true;
+
+
 
     const init = async () => {
       try {
@@ -129,6 +186,8 @@ export function AuthProvider({ children }) {
     error,
     login,
     signup,
+    doctorLogin,
+    doctorSignup,
     logout,
     clearError,
   };

@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect, useCallback, useContext } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
+
 
 function AiChat() {
   const { user } = useAuth();
@@ -24,6 +25,16 @@ function AiChat() {
     let mounted = true;
     (async () => {
       try {
+        const mock = import.meta.env.VITE_MOCK === "true";
+        if (mock) {
+          const now = Date.now();
+          setMessages([
+            { sender: 'user', text: 'Hi, I want to feel calmer today.', time: new Date(now - 1000 * 60 * 12).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), iso: new Date(now - 1000 * 60 * 12).toISOString() },
+            { sender: 'ai', text: 'I hear you. Try 4-7-8 breathing: inhale 4s, hold 7s, exhale 8s. Want a quick guided version?', time: new Date(now - 1000 * 60 * 11).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), iso: new Date(now - 1000 * 60 * 11).toISOString() },
+          ]);
+          return;
+        }
+
         const res = await api.aiChat.getHistory();
         if (!mounted) return;
         const mapped = (res?.history || []).map((m) => ({
@@ -38,6 +49,7 @@ function AiChat() {
         setToast({ message: 'Failed to load chat history', retry: () => window.location.reload() });
       }
     })();
+
 
     const onOnline = () => setOffline(false);
     const onOffline = () => setOffline(true);
@@ -112,10 +124,84 @@ function AiChat() {
     // returns reply
     const nowIso = new Date().toISOString();
     try {
+      const mock = import.meta.env.VITE_MOCK === "true";
+      if (mock) {
+        const reply = (() => {
+          const t = String(text).toLowerCase();
+          
+          // Stress & Anxiety
+          if (t.includes('anx') || t.includes('worry') || t.includes('nervous') || t.includes('scared')) 
+            return 'Anxiety is your mind trying to protect you. Lets ground you: Name 5 things you can see, 4 you can touch, 3 you can hear, 2 you can smell, 1 you can taste.';
+          
+          // Sleep issues
+          if (t.includes('sleep') || t.includes("can't sleep") || t.includes('insomnia') || t.includes('tired')) 
+            return 'Sleep struggles are common. Try this: dim the lights now, put away screens for 10 mins, and practice 4-7-8 breathing (inhale 4s, hold 7s, exhale 8s). This calms your nervous system.';
+          
+          // Panic attacks
+          if (t.includes('panic') || t.includes('attack') || t.includes('heart race') || t.includes('hyperventil'))
+            return 'You are safe. This will pass. Breathe with me: In for 4... hold for 4... out for 6. Feel your feet on the ground. You are here, you are okay.';
+          
+          // Depression/Sadness
+          if (t.includes('sad') || t.includes('depressed') || t.includes('hopeless') || t.includes('empty') || t.includes('worthless'))
+            return 'These feelings are valid but temporary. Small steps help: Go outside for 5 minutes, text someone, or do one thing you enjoy. You deserve kindness - especially from yourself.';
+          
+          // Overwhelm
+          if (t.includes('overwhelm') || t.includes('too much') || t.includes('stressed'))
+            return 'Break it down. Pick ONE thing you can do in the next hour. Not everything needs fixing today. You are stronger than you think.';
+          
+          // Anger/Frustration
+          if (t.includes('angry') || t.includes('frustrated') || t.includes('furious') || t.includes('rage'))
+            return 'It is okay to be angry. Try this: Take 3 deep breaths, squeeze your fists tight then release, or go for a quick walk. Your feelings matter.';
+          
+          // Loneliness
+          if (t.includes('lonely') || t.includes('alone') || t.includes('nobody') || t.includes('isolated'))
+            return 'Loneliness is painful but you are not truly alone. Reach out - text a friend, join an online group, or even chat here. Connection is healing.';
+          
+          // Work/Study stress
+          if (t.includes('work') || t.includes('study') || t.includes('exam') || t.includes('deadline'))
+            return 'Work stress is real. Remember: progress > perfection. Take a 5-minute break, hydrate, and tackle one task at a time.';
+          
+          // Breathing exercises
+          if (t.includes('breathe') || t.includes('breathing') || t.includes('breath'))
+            return 'Lets breathe together:\n• Box breathing: 4 counts in, 4 hold, 4 out, 4 hold (repeat 4 times)\n• Or 4-7-8: in 4, hold 7, out 8\nWhich feels better to you?';
+          
+          // Meditation/Mindfulness
+          if (t.includes('meditat') || t.includes('mindful') || t.includes('calm'))
+            return 'Close your eyes. Notice 3 sounds around you, 3 physical sensations, 3 thoughts. No judgment - just observe. You are creating space to breathe.';
+          
+          // Exercise/Movement
+          if (t.includes('exercise') || t.includes('walk') || t.includes('move') || t.includes('yoga'))
+            return 'Movement releases tension and boosts mood. A 10-minute walk, 5 min stretches, or dancing to your favorite song works. Any movement counts.';
+          
+          // Gratitude/Positive
+          if (t.includes('good') || t.includes('grateful') || t.includes('thankful') || t.includes('happy'))
+            return 'That is wonderful! Keep that momentum. Small moments of joy compound. What is one thing you appreciate right now?';
+          
+          // Help/Support
+          if (t.includes('help') || t.includes('support') || t.includes('struggling'))
+            return 'You are reaching out - that takes courage. You are not alone. What specifically would help you right now? I am listening.';
+          
+          // Coping strategies
+          if (t.includes('cope') || t.includes('manage') || t.includes('handle'))
+            return 'Great coping strategies: journaling, talking to someone, creative outlets, time in nature, warm beverages, or physical movement. What resonates with you?';
+          
+          // Default empathetic response
+          return 'I am here to listen. That sounds like it matters to you. Tell me more - what is on your mind?';
+        })();
+        const iso = new Date().toISOString();
+        const isCrisis = containsCrisis(reply) || containsCrisis(text);
+        const delay = estimateTypingDelay(reply);
+        await new Promise((r) => setTimeout(r, delay));
+        pushMessage({ sender: 'ai', text: reply, time: new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), iso });
+        if (isCrisis) setShowEmergency(true);
+        return reply;
+      }
+
       const data = await api.aiChat.sendMessage(text);
       const reply = data?.reply || '';
       const iso = data?.timestamp || data?.sent_at || new Date().toISOString();
       const isCrisis = !!data?.isCrisis || containsCrisis(reply);
+
 
       // typing delay based on reply length
       const delay = estimateTypingDelay(reply);
