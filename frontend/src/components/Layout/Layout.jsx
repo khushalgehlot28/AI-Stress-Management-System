@@ -1,17 +1,13 @@
 import React from "react";
 import Header from "./Header";
-import Sidebar from "./Sidebar";
 
 export default function Layout({ children }) {
   return (
     <div className="min-h-screen" style={{ backgroundColor: "var(--bg-soft)" }}>
       <Header />
-      <div className="flex">
-        <Sidebar />
-        <main className="flex-1 p-8">
-          {children}
-        </main>
-      </div>
+      <main className="w-full p-6 sm:p-8" style={{ backgroundColor: "var(--bg-soft)" }}>
+        {children}
+      </main>
     </div>
   );
 }
