@@ -1,0 +1,18 @@
+<svg width="640" height="400" viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef3c7" />
+      <stop offset="100%" stop-color="#fde68a" />
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" rx="24" ry="24" fill="url(#g)" />
+  <rect x="32" y="32" width="280" height="34" rx="14" fill="#ffffffcc" />
+  <text x="44" y="56" font-family="DM Sans, sans-serif" font-size="18" fill="#92400e" font-weight="700">Session Report 4</text>
+  <rect x="32" y="96" width="112" height="14" rx="7" fill="#d97706" />
+  <rect x="32" y="120" width="180" height="12" rx="6" fill="#fbbf24" />
+  <rect x="32" y="152" width="118" height="118" rx="18" fill="#ffffff" opacity="0.85" />
+  <circle cx="80" cy="216" r="24" fill="#d97706" />
+  <text x="50" y="224" font-family="DM Sans, sans-serif" font-size="14" fill="#ffffff" font-weight="700">81%</text>
+  <text x="32" y="292" font-family="DM Sans, sans-serif" font-size="12" fill="#92400e">Emotion: Calm</text>
+  <text x="32" y="314" font-family="DM Sans, sans-serif" font-size="12" fill="#92400e">Confidence: 88%</text>
+</svg>

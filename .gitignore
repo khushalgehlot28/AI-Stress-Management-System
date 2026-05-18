@@ -1,0 +1,22 @@
+venv/
+backend/venv/
+frontend/node_modules/
+node_modules/
+__pycache__/
+.env
+*.pyc
+dist/
+build/
+.cache/
+.pytest_cache/
+
+# AI/TensorFlow files
+*.dll
+*.pyd
+*.so
+*.h5
+*.keras
+*.pb
+*.pt
+*.pth
+*.onnx

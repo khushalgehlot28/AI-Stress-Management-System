@@ -1,0 +1,25 @@
+fastapi
+uvicorn[standard]
+motor
+pydantic[email]
+pydantic-settings
+python-dotenv
+passlib[bcrypt]
+python-jose[cryptography]
+slowapi
+pymongo
+httpx
+pytest
+pytest-asyncio
+
+# Real-time analysis dependencies
+opencv-python
+mediapipe
+librosa
+numpy
+scikit-learn
+joblib
+tensorflow
+matplotlib
+pandas
+

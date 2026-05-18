@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+:root {
+  /* Theme tokens - keep existing purple/pink theme */
+  --brand-primary: #6b21a8;
+  --brand-primary-600: #7c3aed;
+  --brand-accent: #ec4899;
+  --bg-soft: #f3e8ff;
+  --card-bg: rgba(255, 255, 255, 0.95);
+  --muted: #6b7280;
+  --surface-shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --border-color: #e5e7eb;
+}
+
+@keyframes subtle-pulse {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-2px);
+    opacity: 0.98;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-scan {
+  background-size: 200% 100%;
+  animation: scan 1s linear infinite;
+}
+
+@keyframes scan {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+.animate-scan-vertical {
+  background-size: 100% 200%;
+  animation: scan-vertical 1.5s linear infinite;
+}
+
+@keyframes scan-vertical {
+  0% {
+    background-position: 0 -200%;
+  }
+  100% {
+    background-position: 0 200%;
+  }
+}
+
+.card-rounded {
+  border-radius: 12px;
+}
+
+.btn-primary {
+  background: linear-gradient(90deg, #7c3aed, #ec4899);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: opacity 0.2s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+}
+
+/* Premium animation utilities */
+@keyframes fadeInUp    { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeInScale { from{opacity:0;transform:scale(0.92)}      to{opacity:1;transform:scale(1)} }
+@keyframes slideInLeft { from{opacity:0;transform:translateX(-32px)} to{opacity:1;transform:translateX(0)} }
+@keyframes slideInRight{ from{opacity:0;transform:translateX(32px)}  to{opacity:1;transform:translateX(0)} }
+@keyframes glowPulse   { 0%,100%{box-shadow:0 0 20px rgba(124,58,237,0.3)} 50%{box-shadow:0 0 60px rgba(124,58,237,0.7),0 0 100px rgba(56,189,248,0.3)} }
+@keyframes orbFloat    { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(30px,-20px) scale(1.05)} 66%{transform:translate(-20px,15px) scale(0.97)} }
+@keyframes shimmer     { from{background-position:-200% 0} to{background-position:200% 0} }
+@keyframes numberCount { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+@keyframes borderFlow  { 0%{border-color:rgba(124,58,237,0.3)} 50%{border-color:rgba(56,189,248,0.6)} 100%{border-color:rgba(124,58,237,0.3)} }
+@keyframes particleDrift { 0%{transform:translateY(0) rotate(0deg);opacity:0.6} 100%{transform:translateY(-120px) rotate(360deg);opacity:0} }
+@keyframes scanLine    { 0%{transform:translateY(-100%)} 100%{transform:translateY(400%)} }
+@keyframes heartbeat   { 0%,100%{transform:scale(1)} 14%{transform:scale(1.15)} 28%{transform:scale(1)} 42%{transform:scale(1.08)} }
+
+.fade-in-up { animation: fadeInUp 560ms cubic-bezier(.2,.9,.2,1) both; }
+.fade-in-scale { animation: fadeInScale 560ms cubic-bezier(.2,.9,.2,1) both; }
+.slide-in-left { animation: slideInLeft 520ms cubic-bezier(.2,.9,.2,1) both; }
+.slide-in-right { animation: slideInRight 520ms cubic-bezier(.2,.9,.2,1) both; }
+.glow-pulse { animation: glowPulse 3.2s ease-in-out infinite; }
+.orb-float { animation: orbFloat 8s ease-in-out infinite; }
+.shimmer-sweep { background-size:200% 100%; animation: shimmer 1.6s linear infinite; }
+.number-count { animation: numberCount 600ms cubic-bezier(.2,.9,.2,1) both; }
+.border-flow { animation: borderFlow 3s ease-in-out infinite; }
+.particle-drift { animation: particleDrift var(--particle-duration,12s) linear infinite; }
+.scan-line { animation: scanLine 1.6s linear infinite; }
+.heartbeat { animation: heartbeat 1.2s ease-in-out infinite; }
+
+/* ParticleField utilities */
+.particle-field { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+.particle { position:absolute; border-radius:9999px; opacity:0.4; }
+
+/* GlassCard base styles */
+.glass-card { backdrop-filter: blur(12px); background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.glass-card:hover { transform: translateY(-4px) scale(1.01); border-color: rgba(255,255,255,0.12); box-shadow: 0 8px 30px rgba(16,24,40,0.4); }
+.glass-card.glow { box-shadow: 0 6px 30px rgba(124,58,237,0.12); }
+
+/* Stagger list helper */
+.stagger-child { opacity:0; transform:translateY(12px); }
+.stagger-child.show { opacity:1; transform:none; transition: all 420ms cubic-bezier(.2,.9,.2,1); }
+
+/* Shimmer skeleton */
+.skeleton { background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.04) 75%); background-size:200% 100%; }
+.skeleton.shimmer { animation: shimmer 1.2s linear infinite; }
+
+/* Toast */
+.toast-container { position:fixed; top:20px; right:20px; display:flex; flex-direction:column; gap:10px; z-index:60; }
+.toast { min-width:260px; padding:12px 14px; border-radius:10px; color:#fff; box-shadow:0 6px 18px rgba(2,6,23,0.4); display:flex; gap:10px; align-items:center; transform:translateY(-8px); opacity:0; animation: fadeInUp 360ms cubic-bezier(.2,.9,.2,1) both; }
+.toast.success { background: linear-gradient(90deg,#10b981,#34d399); }
+.toast.error { background: linear-gradient(90deg,#ef4444,#f97316); }
+.toast.info { background: linear-gradient(90deg,#3b82f6,#60a5fa); }
+.toast.warn { background: linear-gradient(90deg,#f59e0b,#fbbf24); }
+.toast .progress { height:3px; background:rgba(255,255,255,0.3); border-radius:2px; overflow:hidden; }
+.toast .progress > i { display:block; height:100%; background:rgba(255,255,255,0.9); width:100%; transform-origin:left; animation: progressBar linear forwards; }
+@keyframes progressBar { from{transform:scaleX(1)} to{transform:scaleX(0)} }
+.toast.error.shake { animation: shake 600ms cubic-bezier(.36,.07,.19,.97); }
+@keyframes shake { 10%,90%{transform:translateX(-6px)} 20%,80%{transform:translateX(6px)} 30%,50%,70%{transform:translateX(-3px)} 40%,60%{transform:translateX(3px)} }
