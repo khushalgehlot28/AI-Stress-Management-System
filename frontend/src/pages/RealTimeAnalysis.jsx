@@ -1,16 +1,25 @@
-// RealTimeAnalysis_Enhanced.jsx — Premium Light Theme
-import { useState, useEffect, useRef } from "react";
+// RealTimeAnalysis.jsx — Real Camera + Audio + Claude Vision Emotion Analysis
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { realtime } from "../services/api";
 
-/* ─── Stress colour helper ──────────────────────────────────────────────────── */
-function stressColor(level) {
-  if (!level) return { fg:"#6b7280", bg:"#f9fafb", border:"#e5e7eb", label:"—" };
-  const l = level.toLowerCase();
-  if (l.includes("low"))  return { fg:"#16a34a", bg:"#f0fdf4", border:"#bbf7d0", label:"Low"      };
-  if (l.includes("high")) return { fg:"#dc2626", bg:"#fef2f2", border:"#fecaca", label:"High"     };
-  return                         { fg:"#d97706", bg:"#fffbeb", border:"#fde68a", label:"Moderate" };
+/* ─── Emotion colour helper ─────────────────────────────────────────────────── */
+function emotionColor(emotion) {
+  if (!emotion) return { fg:"#6b7280", bg:"#f9fafb", border:"#e5e7eb", label:"—", emoji:"😐" };
+  const e = emotion.toLowerCase();
+  if (e.includes("happy") || e.includes("joy"))
+    return { fg:"#16a34a", bg:"#f0fdf4", border:"#bbf7d0", label:"Happy",   emoji:"😊" };
+  if (e.includes("sad") || e.includes("unhappy"))
+    return { fg:"#2563eb", bg:"#eff6ff", border:"#bfdbfe", label:"Sad",     emoji:"😢" };
+  if (e.includes("angry"))
+    return { fg:"#dc2626", bg:"#fef2f2", border:"#fecaca", label:"Angry",   emoji:"😠" };
+  if (e.includes("surprise"))
+    return { fg:"#7c3aed", bg:"#f5f3ff", border:"#ddd6fe", label:"Surprised","emoji":"😮" };
+  if (e.includes("fear"))
+    return { fg:"#c2410c", bg:"#fff7ed", border:"#fed7aa", label:"Fearful", emoji:"😨" };
+  if (e.includes("neutral"))
+    return { fg:"#6b7280", bg:"#f9fafb", border:"#e5e7eb", label:"Neutral", emoji:"😐" };
+  return   { fg:"#d97706", bg:"#fffbeb", border:"#fde68a", label:"Mixed",   emoji:"🤔" };
 }
 
 /* ─── Timer ────────────────────────────────────────────────────────────────── */
@@ -46,23 +55,22 @@ function ConfidenceArc({ value = 0 }) {
   );
 }
 
-/* ─── Audio bars ────────────────────────────────────────────────────────────── */
-function AudioBars({ active }) {
-  // Deterministic (no Math.random in render) so UI is stable in React StrictMode
+/* ─── Audio bars (wired to real analyser) ───────────────────────────────────── */
+function AudioBars({ active, levels }) {
   return (
     <div style={{ display:"flex",alignItems:"flex-end",gap:3,height:30 }}>
       {Array.from({length:22}).map((_,i) => {
-        const base = 20 + ((i * 37) % 81); // 20..100 deterministic
+        const base = levels ? Math.max(5, levels[i % levels.length] ?? 20) : (20 + ((i * 37) % 81));
         return (
           <div key={i} style={{
             width:3,
             height: active ? `${base}%` : "20%",
             borderRadius:2,
             background: active ? (i%3===0?"#4f46e5":i%3===1?"#7c3aed":"#a78bfa") : "#e5e7eb",
-            animation: active ? `rtWave ${0.4+(i%5)*0.1}s ease-in-out infinite` : "none",
+            animation: active && !levels ? `rtWave ${0.4+(i%5)*0.1}s ease-in-out infinite` : "none",
             animationDelay:`${i*0.05}s`,
             transformOrigin:"bottom",
-            transition:"height .12s ease,background .3s ease",
+            transition:"height .08s ease,background .3s ease",
           }} />
         );
       })}
@@ -128,6 +136,20 @@ function TrendStat({ label, value, accent, icon }) {
       <div style={{ fontFamily:"'DM Mono',monospace",fontSize:22,fontWeight:600,color:accent,lineHeight:1 }}>
         {value ?? "—"}
       </div>
+    </div>
+  );
+}
+
+/* ─── Capture progress pill ─────────────────────────────────────────────────── */
+function CapturePill({ captured, total }) {
+  return (
+    <div style={{
+      display:"flex",alignItems:"center",gap:8,
+      background:"#f5f3ff",border:"1px solid #ddd6fe",
+      borderRadius:99,padding:"5px 12px",fontSize:12,color:"#7c3aed",fontWeight:600,
+    }}>
+      <span style={{ fontSize:14 }}>📸</span>
+      Capturing {captured}/{total} frames…
     </div>
   );
 }
@@ -234,6 +256,13 @@ const CSS = `
 .rt-corner-bl{bottom:14px;left:14px;border-width:0 0 2px 2px;border-radius:0 0 0 3px}
 .rt-corner-br{bottom:14px;right:14px;border-width:0 2px 2px 0;border-radius:0 0 3px 0}
 
+/* Capture flash overlay */
+.rt-flash{
+  position:absolute;inset:0;background:white;opacity:0;pointer-events:none;
+  animation:rtFlash .25s ease forwards;
+}
+@keyframes rtFlash{0%{opacity:.7}100%{opacity:0}}
+
 /* RIGHT COLUMN */
 .rt-right{display:flex;flex-direction:column;gap:14px}
 
@@ -305,19 +334,95 @@ const CSS = `
 @keyframes rtWave{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
 `;
 
+/* ─── Helpers ───────────────────────────────────────────────────────────────── */
+const TOTAL_FRAMES = 7; // capture 7 frames spread across ~7 seconds
+
+/** Capture a single JPEG frame from a <video> element → base64 string (no prefix) */
+function captureFrame(video, quality = 0.7) {
+  const canvas = document.createElement("canvas");
+  canvas.width  = video.videoWidth  || 640;
+  canvas.height = video.videoHeight || 480;
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", quality).split(",")[1]; // base64 only
+}
+
+/** Call Claude Vision API with multiple frames and ask for emotion analysis */
+async function analyseFramesWithClaude(frames) {
+  const imageContent = frames.map((b64, i) => [
+    {
+      type: "text",
+      text: `Frame ${i + 1}:`,
+    },
+    {
+      type: "image",
+      source: { type: "base64", media_type: "image/jpeg", data: b64 },
+    },
+  ]).flat();
+
+  const prompt = `You are an expert facial emotion analyst.
+I will give you ${frames.length} sequential frames from a short video of a person's face.
+
+Analyse EACH frame individually, then synthesise an overall emotion verdict.
+
+Respond ONLY with a valid JSON object — no markdown, no commentary — in this exact shape:
+{
+  "dominant_emotion": "happy|sad|neutral|angry|surprised|fearful|mixed",
+  "confidence": 0.0 to 1.0,
+  "is_happy": true or false,
+  "summary": "one sentence about the person's emotional state",
+  "per_frame": ["emotion for frame 1", "emotion for frame 2", ...]
+}`;
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      messages: [
+        {
+          role: "user",
+          content: [
+            ...imageContent,
+            { type: "text", text: prompt },
+          ],
+        },
+      ],
+    }),
+  });
+
+  const data = await response.json();
+  if (data.error) throw new Error(data.error.message || "Claude API error");
+
+  const raw = data.content.map(b => b.text || "").join("").replace(/```json|```/g,"").trim();
+  return JSON.parse(raw);
+}
+
 /* ─── Main component ────────────────────────────────────────────────────────── */
 function RealTimeAnalysis() {
   const navigate  = useNavigate();
   const { user }  = useAuth();
   const videoRef  = useRef(null);
+  const canvasRef = useRef(null);
   const timerRef  = useRef(null);
+  const streamRef = useRef(null);
+  const audioCtxRef   = useRef(null);
+  const analyserRef   = useRef(null);
+  const animFrameRef  = useRef(null);
+  const captureTimerRef = useRef(null);
 
-  const [isAnalyzing,  setIsAnalyzing]  = useState(false);
-  const [currentResult,setCurrentResult]= useState(null);
-  const [error,        setError]        = useState(null);
-  const [elapsed,      setElapsed]      = useState(0);
-  const [trends,       setTrends]       = useState(null);
+  const [isAnalyzing,   setIsAnalyzing]   = useState(false);
+  const [currentResult, setCurrentResult] = useState(null);
+  const [error,         setError]         = useState(null);
+  const [elapsed,       setElapsed]       = useState(0);
+  const [trends,        setTrends]        = useState(null);
+  const [audioLevels,   setAudioLevels]   = useState(null);
+  const [capturedCount, setCapturedCount] = useState(0);
+  const [isCapturing,   setIsCapturing]   = useState(false);
+  const [showFlash,     setShowFlash]     = useState(false);
+  const [phase, setPhase] = useState("idle"); // idle | streaming | capturing | analysing | done
 
+  /* ── Timer ── */
   useEffect(() => {
     if (isAnalyzing) {
       timerRef.current = setInterval(() => setElapsed(e => e + 1), 1000);
@@ -328,63 +433,146 @@ function RealTimeAnalysis() {
     return () => clearInterval(timerRef.current);
   }, [isAnalyzing]);
 
-  const mockMode = import.meta.env.VITE_MOCK === "true";
+  /* ── Audio analyser loop ── */
+  const startAudioAnalyser = useCallback((stream) => {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const source = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 64;
+    source.connect(analyser);
+    audioCtxRef.current  = ctx;
+    analyserRef.current  = analyser;
 
-  const startAnalysis = async () => {
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const tick = () => {
+      analyser.getByteFrequencyData(data);
+      // map 32 bins → 22 bar heights (0-100%)
+      const levels = Array.from({length:22}, (_,i) => {
+        const bin = Math.floor(i * data.length / 22);
+        return Math.round((data[bin] / 255) * 100);
+      });
+      setAudioLevels(levels);
+      animFrameRef.current = requestAnimationFrame(tick);
+    };
+    tick();
+  }, []);
+
+  const stopAudioAnalyser = useCallback(() => {
+    cancelAnimationFrame(animFrameRef.current);
+    audioCtxRef.current?.close();
+    audioCtxRef.current = null;
+    setAudioLevels(null);
+  }, []);
+
+  /* ── Start: request camera + mic, then capture frames ── */
+  const startAnalysis = useCallback(async () => {
     setError(null);
+    setCurrentResult(null);
+    setCapturedCount(0);
+    setPhase("streaming");
 
-    if (mockMode) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode:"user", width:{ ideal:1280 }, height:{ ideal:720 } },
+        audio: true,
+      });
+      streamRef.current = stream;
+
+      const video = videoRef.current;
+      video.srcObject = stream;
+      await video.play();
+
+      startAudioAnalyser(stream);
       setIsAnalyzing(true);
 
-      // Simulate a realtime result
-      const now = Date.now();
-      const simulated = {
-        confidence_score: 0.78,
-        stress_level: "Moderate",
-        stress_score: 6.4,
-        stress_level_raw: "moderate",
-        session_id: `mock-${now}`,
-        started_at: new Date(now).toISOString(),
-      };
+      // Wait 1.5 s for the camera to warm up, then capture frames
+      await new Promise(r => setTimeout(r, 1500));
 
-      setCurrentResult(simulated);
+      setIsCapturing(true);
+      setPhase("capturing");
 
-      // Simulate trends immediately
-      setTrends({
-        average_stress: 58.2,
-        peak_stress: 88.4,
-        min_stress: 22.1,
-        session_count: 12,
+      const frames = [];
+      for (let i = 0; i < TOTAL_FRAMES; i++) {
+        // Flash effect
+        setShowFlash(true);
+        setTimeout(() => setShowFlash(false), 250);
+
+        frames.push(captureFrame(video));
+        setCapturedCount(i + 1);
+
+        if (i < TOTAL_FRAMES - 1) {
+          // Space captures ~1 s apart
+          await new Promise(r => setTimeout(r, 1000));
+        }
+      }
+
+      setIsCapturing(false);
+      setPhase("analysing");
+
+      // Send to Claude
+      const result = await analyseFramesWithClaude(frames);
+
+      setCurrentResult({
+        emotion:          result.dominant_emotion,
+        confidence_score: result.confidence,
+        is_happy:         result.is_happy,
+        summary:          result.summary,
+        per_frame:        result.per_frame,
       });
 
-      return;
-    }
+      // Compute simple trends from per-frame data
+      const happyCount = (result.per_frame || []).filter(e =>
+        ["happy","joy"].includes(e?.toLowerCase())).length;
+      setTrends({
+        happy_frames:  `${happyCount}/${(result.per_frame || []).length}`,
+        dominant:      result.dominant_emotion,
+        confidence:    `${Math.round(result.confidence * 100)}%`,
+        verdict:       result.is_happy ? "😊 Positive" : "😢 Negative",
+      });
 
-    try {
-      setIsAnalyzing(true);
-      const res = await realtime.start();
-      setCurrentResult(res);
-    } catch (err) {
-      setError(err.message || "Failed to start analysis.");
+      setPhase("done");
       setIsAnalyzing(false);
-    }
-  };
+      stopMedia();
 
-  const stopAnalysis = async () => {
+    } catch (err) {
+      setError(err.message?.includes("Permission")
+        ? "Camera/microphone permission denied. Please allow access and try again."
+        : err.message || "Analysis failed.");
+      setIsAnalyzing(false);
+      setIsCapturing(false);
+      setPhase("idle");
+      stopMedia();
+    }
+  }, [startAudioAnalyser, stopAudioAnalyser]);
+
+  const stopMedia = useCallback(() => {
+    stopAudioAnalyser();
+    streamRef.current?.getTracks().forEach(t => t.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+  }, [stopAudioAnalyser]);
+
+  /* ── Manual stop ── */
+  const stopAnalysis = useCallback(() => {
+    clearTimeout(captureTimerRef.current);
     setIsAnalyzing(false);
+    setIsCapturing(false);
+    setPhase("idle");
+    stopMedia();
+  }, [stopMedia]);
 
-    if (mockMode) {
-      // Keep existing simulated trends/result; nothing to fetch
-      return;
-    }
+  /* ── Cleanup on unmount ── */
+  useEffect(() => () => { stopMedia(); clearInterval(timerRef.current); }, [stopMedia]);
 
-    try {
-      const t = await realtime.getTrends?.();
-      if (t) setTrends(t);
-    } catch (_) {}
-  };
+  const ec = emotionColor(currentResult?.emotion);
 
-  const sc = stressColor(currentResult?.stress_level);
+  const phaseHint = {
+    idle:      "Click to begin facial analysis",
+    streaming: "Camera warming up…",
+    capturing: `Capturing frame ${capturedCount} of ${TOTAL_FRAMES}…`,
+    analysing: "Analysing with AI…",
+    done:      "Analysis complete — start again anytime",
+  }[phase];
 
   return (
     <div className="rt-root">
@@ -416,8 +604,8 @@ function RealTimeAnalysis() {
         {/* HEADER */}
         <div className="rt-header">
           <p className="rt-eyebrow">Wellness · Real-Time Monitoring</p>
-          <h1 className="rt-title">Facial Stress Analysis</h1>
-          <p className="rt-sub">Analyse your emotional state through facial expression using AI.</p>
+          <h1 className="rt-title">Facial Emotion Analysis</h1>
+          <p className="rt-sub">AI analyses your face across 7 captured frames to detect happy, sad, or other emotions.</p>
         </div>
 
         {/* MAIN GRID */}
@@ -433,7 +621,16 @@ function RealTimeAnalysis() {
               {isAnalyzing && <div className="rt-timer">{formatTime(elapsed)}</div>}
             </div>
             <div className="rt-video-box">
-              <video ref={videoRef} autoPlay muted playsInline style={{ width:"100%",height:"100%",objectFit:"cover",opacity:isAnalyzing?.9:.3,transition:"opacity .5s ease" }} />
+              {/* Always render video; srcObject drives visibility */}
+              <video ref={videoRef} autoPlay muted playsInline
+                style={{ width:"100%",height:"100%",objectFit:"cover",
+                  opacity: isAnalyzing ? .9 : 0,
+                  transition:"opacity .5s ease",
+                  position:"absolute",inset:0 }}
+              />
+              {/* Flash on capture */}
+              {showFlash && <div className="rt-flash" key={Date.now()} />}
+
               {isAnalyzing && (
                 <>
                   <div className="rt-scan-line" />
@@ -441,12 +638,20 @@ function RealTimeAnalysis() {
                   <div className="rt-corner rt-corner-tr" />
                   <div className="rt-corner rt-corner-bl" />
                   <div className="rt-corner rt-corner-br" />
+                  {isCapturing && (
+                    <div style={{ position:"absolute",top:12,left:"50%",transform:"translateX(-50%)" }}>
+                      <CapturePill captured={capturedCount} total={TOTAL_FRAMES} />
+                    </div>
+                  )}
                 </>
               )}
+
               {!isAnalyzing && (
                 <div className="rt-video-bg">
                   <div className="rt-video-icon">📷</div>
-                  <div className="rt-video-text">Camera inactive — click Start to begin</div>
+                  <div className="rt-video-text">
+                    {phase === "done" ? "Session ended — results below" : "Camera inactive — click Start to begin"}
+                  </div>
                 </div>
               )}
             </div>
@@ -460,13 +665,14 @@ function RealTimeAnalysis() {
               <div className="rt-control-status" style={{ color: isAnalyzing?"#dc2626":"#9ca3af" }}>
                 {isAnalyzing ? "● Recording" : "Ready"}
               </div>
-              <RecordButton isAnalyzing={isAnalyzing} onClick={isAnalyzing ? stopAnalysis : startAnalysis} />
-              <div className="rt-control-hint">
-                {isAnalyzing ? "Click to stop the session" : "Click to begin facial analysis"}
-              </div>
+              <RecordButton
+                isAnalyzing={isAnalyzing}
+                onClick={isAnalyzing ? stopAnalysis : startAnalysis}
+              />
+              <div className="rt-control-hint">{phaseHint}</div>
               <div className="rt-audio-wrap">
                 <div className="rt-audio-label">Audio Input</div>
-                <AudioBars active={isAnalyzing} />
+                <AudioBars active={isAnalyzing} levels={audioLevels} />
               </div>
               {error && (
                 <div className="rt-error-box">
@@ -477,33 +683,37 @@ function RealTimeAnalysis() {
             </div>
 
             {/* RESULT */}
-            <div className="rt-result" style={{ borderColor: currentResult ? sc.border : "#e5e7eb" }}>
+            <div className="rt-result" style={{ borderColor: currentResult ? ec.border : "#e5e7eb" }}>
               <div className="rt-result-hd">
                 <span className="rt-result-dot" style={{ background:isAnalyzing?"#4f46e5":"#d1d5db", boxShadow:isAnalyzing?"0 0 0 3px rgba(79,70,229,.15)":"none" }} />
-                <span className="rt-result-label">Live Result</span>
+                <span className="rt-result-label">Emotion Result</span>
               </div>
 
               {currentResult ? (
                 <div className="rt-result-inner">
+                  <div style={{ fontSize:40 }}>{ec.emoji}</div>
                   <ConfidenceArc value={currentResult.confidence_score} />
-                  <div className="rt-level-text" style={{ color:sc.fg }}>{sc.label}</div>
-                  <span className="rt-level-pill" style={{ background:sc.bg,color:sc.fg,borderColor:sc.border }}>
-                    {currentResult.stress_level}
+                  <div className="rt-level-text" style={{ color:ec.fg }}>{ec.label}</div>
+                  <span className="rt-level-pill" style={{ background:ec.bg,color:ec.fg,borderColor:ec.border }}>
+                    {currentResult.is_happy ? "😊 Happy detected" : "😢 Not happy"}
                   </span>
-                  {currentResult.stress_score !== undefined && (
-                    <div className="rt-score-sub">
-                      Score: <span style={{ fontFamily:"'DM Mono',monospace",color:"#4f46e5",fontWeight:600 }}>
-                        {Number(currentResult.stress_score).toFixed(1)}/10
-                      </span>
+                  {currentResult.summary && (
+                    <div style={{ fontSize:11,color:"#6b7280",textAlign:"center",lineHeight:1.5,marginTop:4 }}>
+                      {currentResult.summary}
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="rt-result-empty">
-                  {isAnalyzing ? (
+                  {phase === "analysing" ? (
                     <>
                       <div className="rt-spin" />
-                      <p style={{ color:"#d1d5db",fontSize:13 }}>Analysing…</p>
+                      <p style={{ color:"#d1d5db",fontSize:13 }}>AI analysing frames…</p>
+                    </>
+                  ) : isAnalyzing ? (
+                    <>
+                      <div className="rt-spin" />
+                      <p style={{ color:"#d1d5db",fontSize:13 }}>Capturing…</p>
                     </>
                   ) : (
                     <>
@@ -521,10 +731,10 @@ function RealTimeAnalysis() {
         {/* TRENDS */}
         {trends && (
           <div className="rt-trends">
-            <TrendStat label="Avg Stress" value={trends.average_stress?.toFixed(1)} accent="#4f46e5" icon="📈" />
-            <TrendStat label="Peak Stress" value={trends.peak_stress?.toFixed(1)}   accent="#dc2626" icon="🔥" />
-            <TrendStat label="Lowest"      value={trends.min_stress?.toFixed(1)}    accent="#16a34a" icon="🌿" />
-            <TrendStat label="Sessions"    value={trends.session_count}             accent="#0891b2" icon="🕐" />
+            <TrendStat label="Happy Frames"   value={trends.happy_frames} accent="#16a34a" icon="😊" />
+            <TrendStat label="Dominant Mood"  value={trends.dominant}     accent="#4f46e5" icon="🎭" />
+            <TrendStat label="AI Confidence"  value={trends.confidence}   accent="#d97706" icon="🎯" />
+            <TrendStat label="Verdict"        value={trends.verdict}      accent="#0891b2" icon="✨" />
           </div>
         )}
 

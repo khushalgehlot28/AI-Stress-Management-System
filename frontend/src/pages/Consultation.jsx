@@ -51,46 +51,67 @@ export default function Consultation() {
     return [Number(dId) || 1, pId];
   }, [user]);
 
+  const myRole = user?.role || "patient";
+  const myName = user?.name
+    ? user.name
+    : myRole === "doctor"
+      ? "Dr. Robert Smith"
+      : "John Doe";
+  const otherName = myRole === "doctor" ? "John Doe" : "Dr. Robert Smith";
+  const myInitials = myName
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+  const otherInitials = otherName
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   // Show typing only for the other participant.
-  const otherIsDoctor = user?.role !== "doctor";
+  const otherIsDoctor = myRole !== "doctor";
 
   const { sendMessage, startTyping, stopTyping, isConnected } = useConsultationSocket({
     doctorId,
     patientId,
     onMessage: (messageObj) => {
-      // Server payload is currently used by socket+REST emission in backend.
       const incomingText = messageObj?.message ?? messageObj?.text ?? "";
-      const senderRole = messageObj?.senderRole || messageObj?.sender_role;
+      const senderRole =
+        messageObj?.senderRole || messageObj?.sender_role || messageObj?.role || "patient";
 
-      const meRole = user?.role;
-      const isMe =
-        senderRole === "patient"
-          ? meRole === "patient"
-          : senderRole === "doctor"
-            ? meRole === "doctor"
-            : false;
+      const isMe = senderRole === myRole;
+      const sender = isMe ? myName : otherName;
 
-      const sender = isMe
-        ? meRole === "patient"
-          ? "John Doe"
-          : "Dr. Robert Smith"
-        : meRole === "patient"
-          ? "Dr. Robert Smith"
-          : "John Doe";
+      const newMessage = {
+        id: messageObj?.id ?? messageObj?.messageId ?? Date.now(),
+        sender,
+        senderRole,
+        text: incomingText,
+        time: new Date(messageObj?.sent_at ?? Date.now()).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        isMe,
+      };
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: messageObj?.id ?? messageObj?.messageId ?? Date.now(),
-          sender,
-          text: incomingText,
-          time: new Date(messageObj?.sent_at ?? Date.now()).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-          isMe,
-        },
-      ]);
+      setMessages((prev) => {
+        if (isMe) {
+          const pendingIndex = prev.findIndex(
+            (m) => m.isMe && m.status === "pending" && m.text === incomingText
+          );
+          if (pendingIndex !== -1) {
+            const next = [...prev];
+            next.splice(pendingIndex, 1);
+            return [...next, newMessage];
+          }
+        }
+        return [...prev, newMessage];
+      });
     },
     onTyping: () => {
       // Backend typing currently broadcasts from the current typer; we show if it matches other participant.
@@ -111,29 +132,18 @@ export default function Consultation() {
         if (!active) return;
         setMessages(
           (resMessages || []).map((m) => {
-            const senderRole = m?.sender_role ?? m?.senderRole;
-            const isMe =
-              senderRole === "patient"
-                ? user?.role === "patient"
-                : senderRole === "doctor"
-                  ? user?.role === "doctor"
-                  : false;
-
-            const sender = isMe
-              ? user?.role === "patient"
-                ? "John Doe"
-                : "Dr. Robert Smith"
-              : user?.role === "patient"
-                ? "Dr. Robert Smith"
-                : "John Doe";
+            const senderRole = m?.sender_role ?? m?.senderRole ?? m?.role ?? "patient";
+            const isMe = senderRole === myRole;
+            const sender = isMe ? myName : otherName;
 
             return {
               id: m?.id ?? m?._id ?? Date.now(),
               sender,
+              senderRole,
               text: m?.message ?? m?.text ?? "",
               time: m?.sent_at
                 ? new Date(m.sent_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-                : "",
+                : new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
               isMe,
             };
           })
@@ -171,21 +181,49 @@ export default function Consultation() {
     }, 2000);
   };
 
+  const sendConversationMessage = async (text) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+
+    setMessageText("");
+    stopTyping();
+
+    if (!isConnected) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `pending-${Date.now()}`,
+          sender: myName,
+          senderRole: myRole,
+          text: trimmed,
+          time: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          isMe: true,
+          status: "pending",
+        },
+      ]);
+    }
+
+    sendMessage(trimmed);
+
+    try {
+      await consultation.sendMessage(doctorId, trimmed, myRole);
+    } catch {
+      // keep UI resilient when backend persistence is unavailable
+    }
+  };
+
   const handleKeyDown = (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      sendMessage(messageText.trim());
-      setMessageText("");
-      stopTyping();
+      sendConversationMessage(messageText);
     }
   };
 
   const sendIfButton = () => {
-    const trimmed = messageText.trim();
-    if (!trimmed) return;
-    sendMessage(trimmed);
-    setMessageText("");
-    stopTyping();
+    sendConversationMessage(messageText);
   };
 
   const handlePrefill = (text) => {
@@ -388,12 +426,12 @@ export default function Consultation() {
 
           <div className="hdr-right">
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div className="hdr-avatar-sm hdr-avatar-pat">JD</div>
+              <div className="hdr-avatar-sm hdr-avatar-pat">{myInitials}</div>
               <div className="hdr-avatar-sm hdr-avatar-doc" style={{ marginLeft: -8 }}>
-                RS
+                {otherInitials}
               </div>
               <div className="hdr-session-label" style={{ marginLeft: 6 }}>
-                John · Dr. Smith
+                {myName} · {otherName}
               </div>
             </div>
             <div className="hdr-sep" />
@@ -411,13 +449,15 @@ export default function Consultation() {
             <div className="chat-topbar">
               <div className="doc-info">
                 <div className="doc-avatar">
-                  RS
+                  {otherInitials}
                   <div className="doc-status" style={{ opacity: isConnected ? 1 : 0.45 }} />
                 </div>
                 <div>
-                  <div className="doc-name">Dr. Robert Smith</div>
-                  <div className="doc-role">Clinical Psychologist · NeuralCalm Partner</div>
-                  <div className="doc-online">● Online now</div>
+                  <div className="doc-name">{otherName}</div>
+                  <div className="doc-role">
+                    {myRole === "doctor" ? "Patient · NeuralCalm" : "Clinical Psychologist · NeuralCalm Partner"}
+                  </div>
+                  <div className="doc-online">{myRole === "doctor" ? "● In session" : "● Online now"}</div>
                 </div>
               </div>
               <div className="chat-meta">
@@ -436,7 +476,9 @@ export default function Consultation() {
 
               {messages.map((msg) => (
                 <div key={msg.id} className={`msg-row ${msg.isMe ? "mine" : ""}`}>
-                  <div className={`msg-avatar ${msg.isMe ? "av-pat" : "av-doc"}`}>{msg.isMe ? "JD" : "RS"}</div>
+                  <div className={`msg-avatar ${msg.isMe ? "av-pat" : "av-doc"}`}>
+                    {msg.isMe ? myInitials : otherInitials}
+                  </div>
                   <div className="bubble-wrap">
                     <div className={`bubble ${msg.isMe ? "mine" : "theirs"}`}>
                       {!msg.isMe && <div className="bubble-sender">{msg.sender}</div>}
@@ -451,7 +493,7 @@ export default function Consultation() {
               ))}
 
               <div className={`typing-row ${showDoctorTyping ? "show" : ""}`}>
-                <div className="msg-avatar av-doc">RS</div>
+                <div className="msg-avatar av-doc">{otherInitials}</div>
                 <div>
                   <div className="typing-bubble">
                     <div className="tdot" />
@@ -459,7 +501,7 @@ export default function Consultation() {
                     <div className="tdot" />
                   </div>
                   <div className="typing-label" style={{ marginTop: 5 }}>
-                    Dr. Smith is typing…
+                    {otherName} is typing…
                   </div>
                 </div>
               </div>

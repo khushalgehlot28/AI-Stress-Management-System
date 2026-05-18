@@ -1,5 +1,6 @@
 // PatientDashboard_Enhanced.jsx — Premium Light Theme
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { dashboard } from "../services/api";
 import { LineChart, Line, ResponsiveContainer } from "recharts";
@@ -257,6 +258,7 @@ const CSS = `
 
 /* ─── Main component ────────────────────────────────────────────────────────── */
 function PatientDashboard() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -461,10 +463,16 @@ function PatientDashboard() {
 
         {/* CTA */}
         <div className="pd-cta-row">
-          <button className="pd-cta pd-cta-primary">
+          <button
+            className="pd-cta pd-cta-primary"
+            onClick={() => navigate("/realtime-analysis")}
+          >
             🔍 New Stress Analysis
           </button>
-          <button className="pd-cta pd-cta-secondary">
+          <button
+            className="pd-cta pd-cta-secondary"
+            onClick={() => navigate("/consultation")}
+          >
             📅 Book Session
           </button>
         </div>
